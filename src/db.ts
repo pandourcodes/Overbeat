@@ -16,6 +16,15 @@ export const list = async () =>
     .filter((p) => p.frames)
     .sort((a, b) => b.date - a.date);
 export const save = async (p: Project) => (await db).put("projects", p);
+export async function updateDetails(
+  id: string,
+  fields: Partial<Pick<Project, "album" | "name" | "fav">>,
+) {
+  const tx = (await db).transaction("projects", "readwrite");
+  const latest = await tx.store.get(id);
+  if (!latest) throw Error("This project was deleted. Refresh the library.");
+  await Promise.all([tx.store.put({ ...latest, ...fields }), tx.done]);
+}
 export async function append(p: Project, block: Block) {
   const tx = (await db).transaction(["audio", "projects"], "readwrite");
   const next = {
@@ -57,10 +66,21 @@ export async function read(p: Project) {
   }
   return out;
 }
-export async function saveMix(p: Project, b: Block) {
+export async function saveMix(p: Project, b: Block, previous?: Project) {
   const t = (await db).transaction(["projects", "audio"], "readwrite");
+  const latest = await t.objectStore("projects").get(p.id);
+  if (!latest) throw Error("Project no longer available");
+  if (
+    previous &&
+    (JSON.stringify(previous.mix) !== JSON.stringify(latest.mix) ||
+      previous.name !== latest.name)
+  )
+    throw Error(
+      "Another tab saved this project. Reopen it before saving again. Export your current mix first to keep a copy.",
+    );
+  const next = { ...latest, name: p.name, mix: p.mix };
   await Promise.all([
-    t.objectStore("projects").put(p),
+    t.objectStore("projects").put(next),
     t.objectStore("audio").put(b.slice(3), [p.id, 1e9]),
     t.done,
   ]);

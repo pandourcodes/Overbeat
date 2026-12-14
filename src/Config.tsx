@@ -1,3 +1,4 @@
+import { Warmup } from "./Warmup";
 import { Device, Slider, useMic, useSettings } from "./shared";
 import { presets, type Project } from "./model";
 import { remove } from "./db";
@@ -18,8 +19,10 @@ export function Config({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       stream.getTracks().forEach((t) => t.stop());
+      localStorage.micChecked = "yes";
       location.reload();
     } catch {
+      localStorage.removeItem("micChecked");
       alert(
         "Allow microphone access for Overbeat in browser site settings and check your system microphone permissions.",
       );
@@ -45,12 +48,15 @@ export function Config({
       )}
       <div className="panel">
         <h3>Microphone · {permission}</h3>
-        {permission !== "granted" ? (
+        {!["granted", "tested"].includes(permission) ? (
           <button className="primary" onClick={grant}>
             Allow microphone
           </button>
         ) : (
-          <Device {...{ s, change, devices }} />
+          <div className="tools">
+            <Device {...{ s, change, devices }} />
+            <button onClick={grant}>Check access</button>
+          </div>
         )}
         <Slider
           name="Vocal gain in new mixes"
@@ -108,6 +114,7 @@ export function Config({
           waveform peaks in Studio.
         </small>
       </div>
+      {record && ["granted", "tested"].includes(permission) && <Warmup s={s} />}
       {!record && (
         <>
           <div className="panel">
@@ -151,7 +158,12 @@ export function Config({
             {projects.map((p) => (
               <div className="row" key={p.id}>
                 <span className="ellipsis">
-                  {p.name} · {((p.frames * 12) / 1048576).toFixed(1)} MB
+                  {p.name} ·{" "}
+                  {(
+                    (p.frames * 4 * ((p.mix?.tracks.length || 2) + 1)) /
+                    1048576
+                  ).toFixed(1)}{" "}
+                  MB
                 </span>
                 <button onClick={() => backup(p)}>Backup</button>
               </div>
@@ -163,6 +175,7 @@ export function Config({
                 accept=".zip"
                 onChange={async (e) => {
                   const f = e.target.files?.[0];
+                  e.target.value = "";
                   if (f) {
                     await restore(f);
                     await reload();

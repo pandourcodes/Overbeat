@@ -35,6 +35,11 @@ export function useStatus() {
 }
 export function useSettings() {
   const [s, set] = useState(settings);
+  useEffect(() => {
+    const sync = () => set(settings());
+    window.addEventListener("storage", sync);
+    return () => window.removeEventListener("storage", sync);
+  }, []);
   function change(fields: Partial<Settings>) {
     const next = { ...settings(), ...fields };
     localStorage.settings = JSON.stringify(next);
@@ -50,7 +55,12 @@ export function useMic() {
       const r = await navigator.permissions.query({
         name: "microphone" as PermissionName,
       });
-      set(r.state);
+      if (r.state === "denied") localStorage.removeItem("micChecked");
+      set(
+        r.state === "prompt" && localStorage.micChecked === "yes"
+          ? "tested"
+          : r.state,
+      );
       update(
         (await navigator.mediaDevices.enumerateDevices()).filter(
           (d) => d.kind === "audioinput",
@@ -76,6 +86,11 @@ export function Device({
       onChange={(e) => change({ device: e.target.value })}
     >
       <option value="">System microphone</option>
+      {s.device && !devices.some((d) => d.deviceId === s.device) && (
+        <option value={s.device} disabled>
+          Disconnected · choose another mic
+        </option>
+      )}
       {devices
         .filter((d) => d.deviceId && d.deviceId !== "default")
         .map((d) => (

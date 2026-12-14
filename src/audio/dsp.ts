@@ -37,6 +37,7 @@ export function pitch(x: Float32Array, start: number, rate: number) {
   let power = 0;
   for (let i = 0; i < n; i++) power += x[start + i * stride] ** 2;
   if (power / n < 0.0001) return 0;
+  const scores = new Float64Array(Math.ceil(sr / 75) + 1);
   let best = 0,
     lag = 0;
   for (let d = Math.floor(sr / 1050); d < sr / 75; d++) {
@@ -48,12 +49,19 @@ export function pitch(x: Float32Array, start: number, rate: number) {
       b += y * y;
     }
     const corr = dot / Math.sqrt(power * b);
+    scores[d] = corr;
     if (corr > best) {
       best = corr;
       lag = d;
     } else if (best > 0.86 && corr < best - 0.015) break;
   }
-  return best > 0.76 ? sr / lag : 0;
+  if (best <= 0.76) return 0;
+  const left = scores[lag - 1],
+    right = scores[lag + 1],
+    curve = 2 * best - left - right;
+  const fraction =
+    left && right && curve > 0 ? (right - left) / (2 * curve) : 0;
+  return sr / (lag + fraction);
 }
 export function correction(hz: number, f: FX) {
   if (!hz) return 0;

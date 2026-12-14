@@ -19,7 +19,7 @@ import {
   initial,
   time,
 } from "./model";
-import { read, saveMix, list, db, type Block } from "./db";
+import { read, saveMix, list, type Block } from "./db";
 import { region } from "./audio/dsp";
 import { magic, render } from "./audio/render";
 import { PitchView } from "./PitchView";
@@ -37,6 +37,26 @@ export function Editor({
   reload: () => Promise<void>;
   exporting: boolean;
 }) {
+  const saved = useRef(p);
+  const dirty = useRef(false);
+  useEffect(() => {
+    function guard(e: Event) {
+      if (dirty.current && !confirm("Discard your unsaved Studio edits?"))
+        e.preventDefault();
+    }
+    function unload(e: BeforeUnloadEvent) {
+      if (dirty.current) {
+        e.preventDefault();
+        e.returnValue = true;
+      }
+    }
+    window.addEventListener("leave-editor", guard);
+    window.addEventListener("beforeunload", unload);
+    return () => {
+      window.removeEventListener("leave-editor", guard);
+      window.removeEventListener("beforeunload", unload);
+    };
+  }, []);
   const [takes, choices] = useState<Project[]>([]);
   useEffect(() => {
     list().then((items) =>
@@ -141,6 +161,7 @@ export function Editor({
     lastChange.current = group ? now : 0;
     forward([]);
     update(m);
+    dirty.current = true;
     say("Unsaved changes");
   }
   function patch(x: Partial<Track>, i = index) {
@@ -158,6 +179,7 @@ export function Editor({
     forward([mix, ...future]);
     update(past[past.length - 1]);
     back(past.slice(0, -1));
+    dirty.current = true;
     say("Unsaved changes");
   }
   function redo() {
@@ -166,14 +188,27 @@ export function Editor({
     back([...past, mix]);
     update(future[0]);
     forward(future.slice(1));
+    dirty.current = true;
     say("Unsaved changes");
   }
   async function persist() {
-    const latest = await (await db).get("projects", p.id);
-    if (!latest) throw Error("Project no longer available");
-    await saveMix({ ...latest, name: name.trim() || latest.name, mix }, b!);
-    await reload();
-    say("Saved locally");
+    if (!b || busy) return;
+    lock(true);
+    try {
+      const next = {
+        ...saved.current,
+        name: name.trim() || saved.current.name,
+        mix,
+      };
+      await saveMix(next, b, saved.current);
+      saved.current = next;
+      rename(next.name);
+      dirty.current = false;
+      await reload();
+      say("Saved locally");
+    } finally {
+      lock(false);
+    }
   }
   async function toggle() {
     if (playing) {
@@ -230,7 +265,9 @@ export function Editor({
       if (
         busy ||
         dialog ||
-        /INPUT|BUTTON|SELECT/.test((e.target as HTMLElement).tagName)
+        (!e.ctrlKey &&
+          /INPUT|BUTTON|SELECT/.test((e.target as HTMLElement).tagName)) ||
+        (e.code === "KeyZ" && (e.target as HTMLElement).tagName === "INPUT")
       )
         return;
       if (e.code === "Space") {
@@ -259,7 +296,7 @@ export function Editor({
   const pct = (x: number) => (100 * x) / duration + "%";
   return (
     <>
-      <fieldset disabled={busy}>
+      <fieldset disabled={busy || dialog}>
         <div className="tools">
           <input
             className="grow"
@@ -267,6 +304,7 @@ export function Editor({
             value={name}
             onChange={(e) => {
               rename(e.target.value);
+              dirty.current = true;
               say("Unsaved changes");
             }}
           />
@@ -294,7 +332,7 @@ export function Editor({
             {p.rate / 1000} kHz · {Math.round(1000 * p.latency)} ms output ·{" "}
             {Math.round(1000 * p.inputLatency) || "unknown"} ms input
           </small>
-          <small>{busy ? "Rendering preview…" : message}</small>
+          <small>{busy ? "Working…" : message}</small>
         </div>
         <div className="editor">
           <div className="min-w-0">

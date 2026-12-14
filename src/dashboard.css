@@ -1,3 +1,31 @@
+.warmup strong,
+.warmup .row small {
+  color: var(--mint);
+}
+.tuning {
+  margin: 14px 0;
+  height: 8px;
+  border-radius: 10px;
+  background: linear-gradient(
+    90deg,
+    #64499d,
+    #42335e 42%,
+    var(--mint) 43% 57%,
+    #42335e 58%,
+    #64499d
+  );
+  position: relative;
+}
+.tuning i {
+  position: absolute;
+  top: -6px;
+  width: 5px;
+  height: 20px;
+  background: white;
+  box-shadow: 0 0 10px #fff8;
+  border-radius: 3px;
+  transition: left 0.12s;
+}
 .shell {
   display: grid;
   grid-template-columns: 212px minmax(0, 1fr);

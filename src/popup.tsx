@@ -66,7 +66,7 @@ function Popup() {
       .then(([t]) => set(t));
   }, []);
   const active = st.phase !== "Idle",
-    allowed = permission === "granted",
+    allowed = ["granted", "tested"].includes(permission),
     title = active ? st.title : tab?.title || "Current tab";
   async function act(cmd: string) {
     err("");
@@ -89,6 +89,11 @@ function Popup() {
         tabId: tab?.id,
         title,
       });
+      if (
+        result.error?.includes("Microphone") &&
+        result.error.includes("NotAllowedError")
+      )
+        localStorage.removeItem("micChecked");
       if (result.error)
         err(
           result.error + " Try a normal media tab and check microphone access.",
@@ -129,7 +134,7 @@ function Popup() {
       <Meter
         label="Your microphone"
         level={st.levels[1]}
-        info={allowed ? "Allowed" : permission}
+        info={permission === "granted" ? "Allowed" : permission}
       />
       {!active && (
         <div className="flex items-center gap-2 mt-3">

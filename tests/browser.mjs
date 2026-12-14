@@ -2,13 +2,16 @@ import { chromium } from "playwright-core";
 import path from "node:path";
 import fs from "node:fs/promises";
 import assert from "node:assert/strict";
-const dir = path.resolve("dist");
+const dir = path.resolve(process.env.TEST_DIST || "dist");
 const ctx = await chromium.launchPersistentContext("", {
   executablePath:
     process.env.BROWSER_PATH ||
     "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
   headless: true,
   args: [
+    "--mute-audio",
+    "--use-fake-device-for-media-stream",
+    "--auto-accept-camera-and-microphone-capture",
     "--disable-extensions-except=" + dir,
     "--load-extension=" + dir,
     "--autoplay-policy=no-user-gesture-required",
@@ -22,15 +25,25 @@ try {
   console.log(base);
   const page = await ctx.newPage(),
     audio = await ctx.newPage();
+  const errors = [];
   for (const p of [page, audio]) {
     p.setDefaultTimeout(8000);
-    p.on("pageerror", (e) => console.error(e));
+    p.on("pageerror", (e) => errors.push(String(e)));
     p.on("console", (m) => {
       if (m.type() === "error") console.error(m.text());
     });
   }
   await page.goto(base + "studio.html#Home");
   await page.getByText("Record your first song").waitFor();
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.getByText("Allow microphone", { exact: true }).click();
+  await page.getByText("Check my pitch").click();
+  await page.getByText("Stop listening").click();
+  const popup = await ctx.newPage();
+  await popup.goto(base + "popup.html");
+  await popup.getByText("Start recording").waitFor();
+  await popup.locator(".popup").screenshot({ path: ".test-profile/popup.png" });
+  await popup.close();
   await sw.evaluate(async () => {
     await chrome.offscreen.createDocument({
       url: "offscreen.html",
@@ -94,6 +107,8 @@ try {
   await page.getByLabel("Add vocal layer").selectOption({ index: 1 });
   await page.getByText("Vocal 2", { exact: true }).waitFor();
   await page.getByText("Magic Mix").click();
+  page.once("dialog", (d) => d.dismiss());
+  await page.getByText("My Library", { exact: true }).click();
   await page.getByTitle("Undo", { exact: true }).click();
   await page.getByTitle("Redo", { exact: true }).click();
   await page.getByText("Save", { exact: true }).click();
@@ -153,6 +168,34 @@ try {
           : result[2] > 0.005 && result[3] > 0.005),
     );
   }
+  await page.locator(".overlay").getByText("Close").click();
+  await page.getByText("My Library", { exact: true }).click();
+  await page.getByTitle("Favourite", { exact: true }).first().click();
+  await page.getByText("Favourites", { exact: true }).click();
+  await page.locator("article").nth(1).waitFor({ state: "detached" });
+  await page.getByTitle("Project actions").first().click();
+  const pending = page.waitForEvent("download");
+  await page.getByText("Backup", { exact: true }).first().click();
+  const file = await pending;
+  await page.getByText("Settings", { exact: true }).click();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "fixture.zip",
+    mimeType: "application/zip",
+    buffer: await fs.readFile(await file.path()),
+  });
+  await page.locator("article").nth(2).waitFor();
+  await page.getByTitle("Change view").click();
+  await page.getByPlaceholder("Search recordings").fill("missing");
+  await page.getByText("No matching recordings").waitFor();
+  await page.getByPlaceholder("Search recordings").fill("");
+  await page.getByTitle("Project actions").first().click();
+  page.once("dialog", (d) => d.accept());
+  await page.getByText("Delete", { exact: true }).click();
+  await page.locator("article").nth(2).waitFor({ state: "detached" });
+  assert.deepEqual(errors, []);
+  console.log(
+    "Popup, pitch check, navigation guard, backup, restore, search and delete passed",
+  );
 } finally {
   await ctx.close();
 }

@@ -163,9 +163,12 @@ async function start(m: {
     phase("Recording");
     node.port.postMessage("record");
   } catch (e) {
+    const stage = ["Tab audio", "Microphone", "Audio processing"][
+      streams.length
+    ];
     release();
     p = undefined;
-    state = { ...idle, error: String(e) };
+    state = { ...idle, error: stage + " · " + String(e) };
     phase("Idle");
   }
 }

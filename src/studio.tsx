@@ -21,7 +21,7 @@ import {
 } from "lucide-react";
 import { Logo, useStatus, useSettings } from "./shared";
 import { type Project, command, time, presets, initial } from "./model";
-import { list, save, remove, read, duplicate } from "./db";
+import { list, updateDetails, remove, read, duplicate } from "./db";
 import { backup } from "./backup";
 import { render } from "./audio/render";
 import { Config } from "./Config";
@@ -46,7 +46,14 @@ const icons = [
   ChartNoAxesColumn,
   Settings,
 ];
-const route = () => decodeURIComponent(location.hash.slice(1) || "Home");
+const route = () => {
+  try {
+    const path = decodeURIComponent(location.hash.slice(1));
+    return pages.includes(path.split("/")[0]) ? path : "Home";
+  } catch {
+    return "Home";
+  }
+};
 const go = (path: string) => (location.hash = path);
 const useLibrary = create<{ all: Project[]; reload: () => Promise<void> }>(
   (set) => ({ all: [], reload: async () => set({ all: await list() }) }),
@@ -62,8 +69,18 @@ function App() {
     projects = all.filter((p) => !(active && p.id === st.id)),
     p = id ? projects.find((p) => p.id === id) : projects[0];
   useEffect(() => {
+    let current = route();
     const update = () => {
-      navigate(route());
+      const next = route();
+      if (
+        next !== current &&
+        !window.dispatchEvent(new Event("leave-editor", { cancelable: true }))
+      ) {
+        history.replaceState(null, "", "#" + current);
+        return;
+      }
+      current = next;
+      navigate(next);
       void reload();
     };
     const error = (e: PromiseRejectionEvent) => {
@@ -81,6 +98,9 @@ function App() {
     };
   }, []);
   useEffect(() => {
+    if (page === "Studio" && !id && p) go("Studio/" + p.id);
+  }, [page, id, p?.id]);
+  useEffect(() => {
     void reload();
   }, [active, st.id]);
   useEffect(() => {
@@ -97,7 +117,9 @@ function App() {
               <button
                 className={page === label ? "on" : ""}
                 key={label}
-                onClick={() => go(label)}
+                onClick={() => {
+                  if (page !== label) go(label);
+                }}
               >
                 <Icon />
                 {label}
@@ -316,7 +338,7 @@ function Collection({
       p[key],
     )?.trim();
     if (v !== undefined && (v || key === "album")) {
-      await save({ ...p, [key]: v });
+      await updateDetails(p.id, { [key]: v });
       await reload();
     }
   }
@@ -396,7 +418,7 @@ function Collection({
                 <button
                   title="Favourite"
                   onClick={async () => {
-                    await save({ ...p, fav: !p.fav });
+                    await updateDetails(p.id, { fav: !p.fav });
                     await reload();
                   }}
                 >

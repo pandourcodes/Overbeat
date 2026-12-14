@@ -48,21 +48,45 @@ export function ExportDialog({
   }
   return (
     <div className="overlay">
-      <section className="panel grid gap-4">
+      <section
+        className="panel grid gap-4"
+        role="dialog"
+        aria-label="Export audio"
+      >
         <h2>Export audio</h2>
-        <input value={filename} onChange={(e) => rename(e.target.value)} />
-        <select value={mode} onChange={(e) => choose(e.target.value as Mode)}>
+        <input
+          aria-label="File name"
+          disabled={busy}
+          value={filename}
+          onChange={(e) => rename(e.target.value)}
+        />
+        <select
+          aria-label="Audio source"
+          disabled={busy}
+          value={mode}
+          onChange={(e) => choose(e.target.value as Mode)}
+        >
           {modes.map((k) => (
             <option key={k}>{k}</option>
           ))}
         </select>
         <div className="tools">
-          <select value={format} onChange={(e) => set(e.target.value)}>
+          <select
+            aria-label="File format"
+            disabled={busy}
+            value={format}
+            onChange={(e) => set(e.target.value)}
+          >
             <option>WAV</option>
             <option>MP3</option>
           </select>
           {format === "MP3" ? (
-            <select value={quality} onChange={(e) => bitrate(+e.target.value)}>
+            <select
+              aria-label="MP3 quality"
+              disabled={busy}
+              value={quality}
+              onChange={(e) => bitrate(+e.target.value)}
+            >
               {[128, 192, 256, 320].map((k) => (
                 <option key={k} value={k}>
                   {k} kbps

@@ -1,4 +1,8 @@
-# Manual release checklist
+# Release checklist
+
+Run `npm test`, `npm run build`, `npm run test:browser` and `npm run test:capture`. These use generated audio, a muted temporary browser profile and fake microphone input. Live hardware and protected-page behavior still require manual testing.
+
+## Manual tests
 
 These are live checks to run before relying on a session. Use headphones, authorized audio and a disposable browser profile for interruption tests.
 

@@ -23,6 +23,18 @@ export async function encode(
   progress: (p: number) => void,
   signal: AbortSignal,
 ) {
+  if (format === "MP3" && ![32000, 44100, 48000].includes(buf.sampleRate)) {
+    const c = new OfflineAudioContext(
+      buf.numberOfChannels,
+      Math.ceil(buf.duration * 48000),
+      48000,
+    );
+    const source = c.createBufferSource();
+    source.buffer = buf;
+    source.connect(c.destination);
+    source.start();
+    buf = await c.startRendering();
+  }
   const mp3 = format === "MP3",
     n = buf.numberOfChannels,
     rate = buf.sampleRate,
