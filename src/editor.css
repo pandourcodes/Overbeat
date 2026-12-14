@@ -1,17 +1,154 @@
-fieldset{min-width:0}.editor{display:grid;grid-template-columns:minmax(0,1fr) 246px;gap:16px}
-.transport{padding:12px}.transport strong{font-variant-numeric:tabular-nums;margin-right:auto}
-.timeline{display:flex;background:#151721;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:15px 0}
-.labels{width:144px;flex:none;padding-top:27px;border-right:1px solid var(--line)}
-.labels>div{padding:11px;height:112px;border-top:1px solid var(--line);cursor:pointer}
-.labels button{padding:3px 8px}.labels .tools{margin:7px 0;gap:5px}.labels input{width:100%}.chosen{background:#2a2540}
-.scroll{overflow:auto;flex:1}.waves{position:relative;touch-action:none;cursor:crosshair;user-select:none}.waves>*{pointer-events:none}
-.ruler{height:27px;display:flex;align-items:center}.ruler small{flex:1;padding-left:4px;font-size:11px}
-.lane{position:relative;height:112px;overflow:hidden;border-top:1px solid var(--line);background:repeating-linear-gradient(90deg,#1e2030 0 1px,transparent 1px 5%)}
-.clip{position:absolute;inset-block:0;border:1px solid #838abb66;box-shadow:0 0 0 99999px #11131d;display:flex;justify-content:space-between}
-.lane:has(.clip+.clip) .clip{box-shadow:none;background:#7481e11a}
-.lane:not(:has(.clip))>div:first-child{opacity:.08}
-.clip i{background:#a5a5dd55;clip-path:polygon(0 0,100% 0,0 100%)}.clip i+i{transform:scaleX(-1)}
-.head,.selection{position:absolute;inset-block:0;background:#9177ff42}.head{width:2px;background:white}.head:before{content:"";position:absolute;width:10px;height:10px;left:-4px;background:white;border-radius:2px}
-.fx{max-height:calc(100vh - 190px);overflow:auto}.fx button{font-size:12px;padding:6px;margin:6px 4px 6px 0}.fx .slider{margin:4px 0}
-.overlay{position:fixed;inset:0;background:#060610cc;display:grid;place-items:center;z-index:10}.overlay section{width:390px;padding:26px}
-@media(max-width:1080px){.editor{grid-template-columns:100%}.fx{max-height:none}}
+fieldset {
+  min-width: 0;
+}
+.editor {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 246px;
+  gap: 16px;
+}
+.transport {
+  padding: 12px;
+}
+.transport strong {
+  font-variant-numeric: tabular-nums;
+  margin-right: auto;
+}
+.timeline {
+  display: flex;
+  background: #151721;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 15px 0;
+}
+.labels {
+  width: 144px;
+  flex: none;
+  padding-top: 27px;
+  border-right: 1px solid var(--line);
+}
+.labels > div {
+  padding: 11px;
+  height: 112px;
+  border-top: 1px solid var(--line);
+  cursor: pointer;
+}
+.labels button {
+  padding: 3px 8px;
+}
+.labels .tools {
+  margin: 7px 0;
+  gap: 5px;
+}
+.labels input {
+  width: 100%;
+}
+.chosen {
+  background: #2a2540;
+}
+.scroll {
+  overflow: auto;
+  flex: 1;
+}
+.waves {
+  position: relative;
+  touch-action: none;
+  cursor: crosshair;
+  user-select: none;
+}
+.waves > * {
+  pointer-events: none;
+}
+.ruler {
+  height: 27px;
+  display: flex;
+  align-items: center;
+}
+.ruler small {
+  flex: 1;
+  padding-left: 4px;
+  font-size: 11px;
+}
+.lane {
+  position: relative;
+  height: 112px;
+  overflow: hidden;
+  border-top: 1px solid var(--line);
+  background: repeating-linear-gradient(
+    90deg,
+    #1e2030 0 1px,
+    transparent 1px 5%
+  );
+}
+.clip {
+  position: absolute;
+  inset-block: 0;
+  border: 1px solid #838abb66;
+  display: flex;
+  justify-content: space-between;
+}
+.lane:has(.clip + .clip) .clip {
+  box-shadow: none;
+  background: #7481e11a;
+}
+.lane:not(:has(.clip)) > div:first-child {
+  opacity: 0.08;
+}
+.clip i {
+  background: #a5a5dd55;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+.clip i + i {
+  transform: scaleX(-1);
+}
+.head,
+.selection {
+  position: absolute;
+  inset-block: 0;
+  background: #9177ff42;
+}
+.head {
+  width: 2px;
+  background: white;
+}
+.head:before {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  left: -4px;
+  background: white;
+  border-radius: 2px;
+}
+.fx {
+  max-height: calc(100vh - 190px);
+  overflow: auto;
+}
+.fx button {
+  font-size: 12px;
+  padding: 6px;
+  margin: 6px 4px 6px 0;
+}
+.fx .slider {
+  margin: 4px 0;
+}
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: #060610cc;
+  display: grid;
+  place-items: center;
+  z-index: 10;
+}
+.overlay section {
+  width: 390px;
+  padding: 26px;
+}
+@media (max-width: 1080px) {
+  .editor {
+    grid-template-columns: 100%;
+  }
+  .fx {
+    max-height: none;
+  }
+}
