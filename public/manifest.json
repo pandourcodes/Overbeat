@@ -1,0 +1,1 @@
+{"manifest_version":3,"minimum_chrome_version":"116","name":"Overbeat","version":"1.0.0","description":"Record tab audio and vocals separately, then mix them in a private local studio.","permissions":["activeTab","tabCapture","offscreen"],"action":{"default_popup":"popup.html"},"background":{"service_worker":"background.js","type":"module"},"icons":{"128":"icon.png"}}
