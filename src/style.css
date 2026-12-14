@@ -1,0 +1,20 @@
+@import "tailwindcss";
+:root{color-scheme:dark;--purple:#a789ff;--mint:#60dfb8;--bg:#101119;--card:#191b27;--line:#2b2e40;--muted:#a4abc3;font:14px/1.5 'Segoe UI',sans-serif;background:var(--bg);color:#f7f6ff}
+*{box-sizing:border-box}button,select,input:not([type=range]){background:#242737;border:1px solid transparent;border-radius:9px;padding:9px 13px;color:inherit;min-width:0;max-width:100%}
+button{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:.16s}
+button:hover,select:hover{background:#34374c}button:disabled{opacity:.45;cursor:default}
+button.primary{background:color-mix(in srgb,var(--purple),#4f22c5 28%);font-weight:650;color:white}button.primary:hover{filter:brightness(1.12)}
+button.danger{background:#ac3153}svg{flex:none}button svg{width:18px;height:18px}
+small{display:block;color:var(--muted);font-size:13px}
+.row,.brand,.source,.slider span{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{justify-content:flex-start;font-size:23px;font-weight:700;letter-spacing:-.8px;gap:0}
+.brand svg{color:var(--purple);margin-right:10px}.brand span,output{color:var(--purple)}
+.popup{width:326px;padding:20px 18px 12px;font-size:15px;background:#13141e}
+.popup .row button{padding:6px 0;background:none}.popup .row button:hover{color:var(--purple)}
+.popup p{margin:12px 0}.source{padding:13px;background:#212330;border-radius:14px;justify-content:flex-start}
+.source div{min-width:0;flex:1}.source b,.ellipsis{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.meter{margin-top:13px}.meter>div:last-child{display:flex;gap:3px;margin-top:5px}.meter i{background:#303243;flex:1;border-radius:2px;height:13px}
+.popup select{flex:1;font-size:13px;padding:6px}.timer{text-align:center;padding:17px}.timer strong{display:block;font-size:26px;font-variant-numeric:tabular-nums}
+.popup .primary{height:54px;font-size:17px;border-radius:13px}.popup footer{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}.popup footer svg{color:var(--purple)}
+[role=alert]{color:#ff9caf;overflow-wrap:anywhere}
+input{accent-color:var(--purple)}.slider{display:block;margin:10px 0;font-size:13px}.slider input{width:100%;cursor:pointer;height:14px}
