@@ -4,6 +4,9 @@ Run `npm test`, `npm run build`, `npm run test:browser` and `npm run test:captur
 
 ## Manual tests
 
+- [ ] Make a short calibration take with varied backing music reaching the microphone. Match backing audio, save the offset for new takes, and verify a second take with the same devices. Check that a clean, isolated voice does not receive a spurious match.
+- [ ] Compare Natural, Punchy and Off at matched playback volume. Check that full-mix export preserves timing and that stems skip mastering.
+
 These are live checks to run before relying on a session. Use headphones, authorized audio and a disposable browser profile for interruption tests.
 
 - [ ] Deny microphone access in Record. Confirm a clear explanation and no persistent input. Enable it through browser settings. Select a specific mic and verify its meter responds.

@@ -5,16 +5,17 @@ export const defaults = {
   echo: false,
   monitor: false,
   offset: 0,
+  autoTiming: true,
   preset: "Dry",
   format: "WAV",
   accent: "#a789ff",
   count: 0,
 };
 export type Settings = typeof defaults;
-export const settings = (): Settings => ({
-  ...defaults,
-  ...JSON.parse(localStorage.settings || "{}"),
-});
+export const settings = (): Settings => {
+  const saved = JSON.parse(localStorage.settings || "{}");
+  return { ...defaults, autoTiming: !saved.offset, ...saved };
+};
 export const flat = {
   gain: 0,
   pan: 0,
@@ -73,7 +74,11 @@ export function track(
   };
 }
 export type Track = ReturnType<typeof track>;
-export type Mix = { tracks: Track[]; master: number };
+export type Mix = {
+  tracks: Track[];
+  master: number;
+  mastering?: import("./audio/master").MasterStyle;
+};
 export interface Project {
   id: string;
   name: string;

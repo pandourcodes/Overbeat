@@ -152,3 +152,21 @@ fieldset {
     max-height: none;
   }
 }
+.timing,
+.mastering {
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  padding-top: 10px;
+}
+.timing small,
+.mastering small {
+  margin: 9px 0;
+}
+.timing .tools button,
+.mastering .tools button {
+  font-size: 13px;
+  padding: 6px 9px;
+}
+.mastering b {
+  margin-right: auto;
+}

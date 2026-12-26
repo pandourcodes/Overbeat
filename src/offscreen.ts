@@ -1,3 +1,4 @@
+import { deviceOffset } from "./audio/timing";
 import { append, save } from "./db";
 import {
   idle,
@@ -107,7 +108,7 @@ async function start(m: {
       rate,
       album: "",
       fav: false,
-      latency: ctx.baseLatency + ctx.outputLatency,
+      latency: (ctx.baseLatency || 0) + (ctx.outputLatency || 0),
       inputLatency:
         (mic.getAudioTracks()[0].getSettings() as { latency?: number })
           .latency || 0,
@@ -115,6 +116,7 @@ async function start(m: {
       preset: s.preset,
       fx: m.fx,
     };
+    if (s.autoTiming) p.offset = deviceOffset(p.latency, p.inputLatency);
     state.id = p.id;
     node = new AudioWorkletNode(ctx, "recorder", { numberOfInputs: 2 });
     source.connect(node, 0, 0);

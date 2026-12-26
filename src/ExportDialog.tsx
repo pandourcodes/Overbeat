@@ -98,7 +98,12 @@ export function ExportDialog({
           )}
         </div>
         <small>
-          {message || "Full mix follows mute and solo. Stems ignore both."}
+          {message ||
+            (mode === "Full mix"
+              ? "Mastering · " +
+                (mix.mastering || "Off") +
+                " · follows mute and solo"
+              : "Mastering excluded · stems ignore mute and solo")}
         </small>
         <div className="tools">
           <button

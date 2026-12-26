@@ -1,9 +1,11 @@
 import { flat, type Mix, type FX } from "../model";
 import type { Block } from "../db";
-import { amp, measure, processVoice, balance } from "./dsp";
+import { compress, finishMix } from "./master";
+import { amp, processVoice, balance } from "./dsp";
 export function magic(m: Mix, b: Block): Mix {
   return {
     master: -1,
+    mastering: m.mastering,
     tracks: m.tracks.map((t, i) => ({
       ...t,
       volume: balance(b[i ? i + 1 : 0], i ? -17 : -20),
@@ -45,7 +47,7 @@ export async function render(
     return buf;
   }
   const master = c.createGain();
-  master.gain.value = amp(m.master);
+  master.gain.value = 1;
   master.connect(c.destination);
   const solo = m.tracks.some((t) => t.solo);
   m.tracks.forEach((t, i) => {
@@ -60,6 +62,17 @@ export async function render(
     const f: FX = { ...(raw ? flat : t.fx) };
     for (const k of t.bypass) f[k] = flat[k];
     const samples = i ? [processVoice(b[i + 1], rate, f)] : b.slice(0, 2);
+    if (f.compression) {
+      if (!i) samples.forEach((v, j) => (samples[j] = v.slice()));
+      compress(
+        samples,
+        rate,
+        -12 - f.compression * 0.24,
+        1 + f.compression * 0.075,
+        6,
+        160,
+      );
+    }
     const buffer = c.createBuffer(samples.length, b[0].length, rate);
     samples.forEach((v, j) => buffer.getChannelData(j).set(v));
     const bus = c.createGain();
@@ -100,14 +113,6 @@ export async function render(
     if (f.mid) eq("peaking", 1150, f.mid);
     if (f.treble) eq("highshelf", 6200, f.treble);
     if (f.clarity) eq("peaking", 3400, f.clarity);
-    if (f.compression) {
-      const comp = c.createDynamicsCompressor();
-      comp.threshold.value = -12 - f.compression * 0.24;
-      comp.ratio.value = 1 + f.compression * 0.075;
-      comp.attack.value = 0.006;
-      comp.release.value = 0.16;
-      chain(comp);
-    }
     const pan = c.createStereoPanner();
     pan.pan.value = f.pan / 100;
     chain(pan);
@@ -145,9 +150,11 @@ export async function render(
   });
   const out = await c.startRendering();
   const channels = [out.getChannelData(0), out.getChannelData(1)];
-  const peak = Math.max(...channels.map((v) => measure(v).peak));
-  if (peak > 0.98)
-    for (const x of channels)
-      for (let i = 0; i < x.length; i++) x[i] *= 0.98 / peak;
+  finishMix(
+    channels,
+    rate,
+    !raw && mode === "Full mix" ? m.mastering || "Off" : "Off",
+    m.master,
+  );
   return out;
 }

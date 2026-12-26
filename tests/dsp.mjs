@@ -68,3 +68,58 @@ test("region edits preserve original and absolute times", () => {
   assert.equal(region(a, 1, 2, "Fade in")[1].fadeIn, 1);
   assert.equal(a.length, 1);
 });
+
+import { deviceOffset, sharedOffset } from "../src/audio/timing.ts";
+import { compress, finishMix } from "../src/audio/master.ts";
+test("detects a delayed backing copy at different sample rates without moving unrelated vocals", () => {
+  assert.equal(deviceOffset(0.042, 0.01), -52);
+  assert.equal(deviceOffset(0, 0), 0);
+  let seed = 251;
+  const noise = () => (seed = (seed * 16807) % 2147483647) / 2147483647 - 0.5;
+  for (const rate of [44100, 48000]) {
+    const x = Float32Array.from({ length: rate * 4 }, noise),
+      delay = Math.round(0.137 * rate);
+    const y = Float32Array.from(
+      x,
+      (_, i) => (x[i - delay] || 0) * 0.25 + noise() * 0.03,
+    );
+    assert.equal(sharedOffset(x, x, y, rate), -137);
+    assert.equal(sharedOffset(x, x, Float32Array.from(x, noise), rate), null);
+  }
+  const periodic = Float32Array.from({ length: 144000 }, (_, i) =>
+    Math.sin((i * 2 * Math.PI * 440) / 48000),
+  );
+  assert.equal(sharedOffset(periodic, periodic, periodic, 48000), null);
+});
+test("vocal compressor and both masters preserve impulse timing and stereo balance", () => {
+  for (const style of ["Natural", "Punchy"]) {
+    const x = new Float32Array(48000);
+    x[7199] = 4;
+    compress([x], 48000, -25, 5, 6, 160);
+    const y = x.map((v) => v * 0.5);
+    finishMix([x, y], 48000, style, 0);
+    assert.equal(
+      x.findIndex((v) => v !== 0),
+      7199,
+    );
+    assert.ok(x[7199] > 0.8 && measure(x).peak < 0.872);
+    assert.equal(y[7199], x[7199] / 2);
+  }
+});
+test("mastering raises quiet mixes, leaves silence alone and respects trim", () => {
+  const render = (style, db) => {
+    const l = tone(440, 0.07);
+    finishMix([l, l.slice()], 48000, style, db);
+    // Include every sample. The mixer's activity gate excludes different samples at different levels.
+    return Math.sqrt(l.reduce((sum, x) => sum + x * x, 0) / l.length);
+  };
+  assert.ok(render("Punchy", 0) > render("Natural", 0));
+  assert.ok(render("Natural", 0) > render("Off", 0));
+  assert.ok(
+    Math.abs(render("Natural", -6) / render("Natural", 0) - 10 ** (-6 / 20)) <
+      1e-6,
+  );
+  const blank = new Float32Array(500);
+  finishMix([blank, blank.slice()], 48000, "Punchy", 0);
+  assert.equal(measure(blank).peak, 0);
+});

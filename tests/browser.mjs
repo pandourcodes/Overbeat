@@ -37,8 +37,7 @@ try {
   await page.getByText("Record your first song").waitFor();
   await page.getByRole("button", { name: "Record", exact: true }).click();
   await page.getByText("Allow microphone", { exact: true }).click();
-  await page.getByText("Check my pitch").click();
-  await page.getByText("Stop listening").click();
+  await page.getByText("Check access", { exact: true }).waitFor();
   const popup = await ctx.newPage();
   await popup.goto(base + "popup.html");
   await popup.getByText("Start recording").waitFor();
@@ -107,6 +106,11 @@ try {
   await page.getByLabel("Add vocal layer").selectOption({ index: 1 });
   await page.getByText("Vocal 2", { exact: true }).waitFor();
   await page.getByText("Magic Mix").click();
+  await page.getByText("Mix & Master", { exact: true }).click();
+  await page.locator(".labels").getByText("Lead vocal").click();
+  await page.getByText("Match backing audio").click();
+  await page.getByText(/No consistent backing/).waitFor();
+  await page.getByText("-10 ms", { exact: true }).click();
   page.once("dialog", (d) => d.dismiss());
   await page.getByText("My Library", { exact: true }).click();
   await page.getByTitle("Undo", { exact: true }).click();
@@ -115,6 +119,13 @@ try {
   await page.getByText("Saved locally").waitFor();
   await page.reload();
   await page.getByText("Vocal 2", { exact: true }).waitFor();
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Natural", exact: true })
+      .getAttribute("aria-pressed"),
+    "true",
+  );
+  assert.equal(await page.locator(".timing input").inputValue(), "-10");
   await page.getByTitle("Play or pause").click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: ".test-profile/studio.png" });
@@ -194,7 +205,7 @@ try {
   await page.locator("article").nth(2).waitFor({ state: "detached" });
   assert.deepEqual(errors, []);
   console.log(
-    "Popup, pitch check, navigation guard, backup, restore, search and delete passed",
+    "Popup, microphone setup, navigation guard, backup, restore, search and delete passed",
   );
 } finally {
   await ctx.close();

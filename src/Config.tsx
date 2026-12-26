@@ -1,4 +1,3 @@
-import { Warmup } from "./Warmup";
 import { Device, Slider, useMic, useSettings } from "./shared";
 import { presets, type Project } from "./model";
 import { remove } from "./db";
@@ -66,14 +65,29 @@ export function Config({
           value={s.gain}
           on={(gain) => change({ gain })}
         />
-        <Slider
-          name="Vocal alignment · negative moves vocals earlier"
-          min={-500}
-          max={500}
-          unit="ms"
-          value={s.offset}
-          on={(offset) => change({ offset })}
-        />
+        <label>
+          <input
+            type="checkbox"
+            checked={s.autoTiming}
+            onChange={(e) => change({ autoTiming: e.target.checked })}
+          />{" "}
+          Automatically move new vocals earlier using device latency
+        </label>
+        {s.autoTiming ? (
+          <small>
+            Uses the browser’s estimated input and output delay. Switch off to
+            set a fixed offset.
+          </small>
+        ) : (
+          <Slider
+            name="Vocal alignment · negative moves vocals earlier"
+            min={-1000}
+            max={1000}
+            unit="ms"
+            value={s.offset}
+            on={(offset) => change({ offset })}
+          />
+        )}
         <Slider
           name="Popup countdown"
           min={0}
@@ -114,7 +128,6 @@ export function Config({
           waveform peaks in Studio.
         </small>
       </div>
-      {record && ["granted", "tested"].includes(permission) && <Warmup s={s} />}
       {!record && (
         <>
           <div className="panel">

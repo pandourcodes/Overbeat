@@ -22,6 +22,8 @@ import {
 import { read, saveMix, list, type Block } from "./db";
 import { region } from "./audio/dsp";
 import { magic, render } from "./audio/render";
+import { Timing } from "./Timing";
+import { styles } from "./audio/master";
 import { PitchView } from "./PitchView";
 import { Wave } from "./Wave";
 import { Effects } from "./Effects";
@@ -145,7 +147,11 @@ export function Editor({
       const layer = crypto.randomUUID();
       layers.current.set(layer, x);
       const next = {
-        ...track("Vocal " + mix.tracks.length, duration, take.offset),
+        ...track(
+          "Vocal " + mix.tracks.length,
+          duration,
+          take.mix?.tracks[1].offset ?? take.offset,
+        ),
         layer,
       };
       select(mix.tracks.length);
@@ -391,6 +397,20 @@ export function Editor({
                   <WandSparkles />
                   Magic Mix
                 </button>
+                <button
+                  className="primary"
+                  title="Balance tracks and apply Natural mastering"
+                  onClick={() => {
+                    compare(false);
+                    change({
+                      ...magic(mix, b),
+                      master: 0,
+                      mastering: "Natural",
+                    });
+                  }}
+                >
+                  Mix &amp; Master
+                </button>
               </div>
             </section>
             <div className="tools mt-3">
@@ -552,15 +572,42 @@ export function Editor({
                 Changes pause playback. Press play to preview.
               </small>
               {index > 0 && (
-                <Slider
-                  name="Vocal alignment"
-                  value={t.offset}
-                  min={-1000}
-                  max={1000}
-                  unit="ms"
-                  on={(offset) => patch({ offset })}
+                <Timing
+                  key={index}
+                  p={p}
+                  b={b}
+                  offset={t.offset}
+                  lead={index === 1}
+                  apply={(offset) => patch({ offset })}
                 />
               )}
+              <div className="mastering">
+                <div className="tools">
+                  <b>Mastering</b>
+                  {styles.map((style) => (
+                    <button
+                      key={style}
+                      aria-pressed={(mix.mastering || "Off") === style}
+                      className={(mix.mastering || "Off") === style ? "on" : ""}
+                      onClick={() => {
+                        compare(false);
+                        change({ ...mix, mastering: style });
+                      }}
+                    >
+                      {style}
+                    </button>
+                  ))}
+                </div>
+                <small>
+                  {raw
+                    ? "Preview bypassed. Export uses the selected master."
+                    : mix.mastering === "Natural"
+                      ? "Gentle compression and level balancing · −1.2 dBFS peak ceiling"
+                      : mix.mastering === "Punchy"
+                        ? "Louder with firmer compression · −1.2 dBFS peak ceiling"
+                        : "Choose a sound for the full mix. Stems stay unmastered."}
+                </small>
+              </div>
               <Slider
                 name="Master output"
                 min={-60}

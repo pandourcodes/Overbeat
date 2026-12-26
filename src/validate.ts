@@ -55,6 +55,8 @@ export function validate(p: Project) {
   if (p.mix === undefined) return;
   check(
     p.mix &&
+      (p.mix.mastering === undefined ||
+        ["Off", "Natural", "Punchy"].includes(p.mix.mastering)) &&
       Array.isArray(p.mix.tracks) &&
       p.mix.tracks.length >= 2 &&
       p.mix.tracks.length <= 8 &&
