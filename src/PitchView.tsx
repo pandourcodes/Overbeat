@@ -60,7 +60,7 @@ export function PitchView({
                   cx={(i / points.length) * 760}
                   cy={y(hz * 2 ** (delta(hz) / 12))}
                   r={1.5}
-                  fill="var(--purple)"
+                  fill="var(--accent)"
                 />
               )}
             </g>
@@ -68,8 +68,9 @@ export function PitchView({
         )}
       </svg>
       <small>
-        Mint shows original pitch. Purple shows the tuning target before
-        smoothing and pitch shift. Background sounds can affect detection.
+        Teal shows original pitch. The accent color shows the tuning target
+        before smoothing and pitch shift. Background sounds can affect
+        detection.
       </small>
     </section>
   );

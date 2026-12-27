@@ -1,149 +1,166 @@
 .shell {
   display: grid;
-  grid-template-columns: 212px minmax(0, 1fr);
+  grid-template-columns: 196px minmax(0, 1fr);
   min-height: 100vh;
-  background:
-    radial-gradient(ellipse at top right, #211c334d, transparent 50%), #0f1018;
 }
 aside {
   position: sticky;
   top: 0;
   height: 100vh;
-  padding: 26px 16px;
+  padding: 22px 13px;
   border-right: 1px solid var(--line);
   display: flex;
   flex-direction: column;
-  background: #14151f;
+  background: #121314;
+  overflow: auto;
 }
 aside .brand {
-  margin-left: 9px;
+  margin-left: 10px;
 }
 nav {
-  margin: 42px 0;
+  margin: 34px 0;
   display: grid;
-  gap: 6px;
+  gap: 3px;
 }
 nav button,
 .session button {
   justify-content: flex-start;
   background: transparent;
-  gap: 13px;
-  color: #b5bad0;
-  padding: 12px;
+  gap: 12px;
+  color: #b4b7b6;
+  padding: 11px 12px;
+  font-size: 14px;
 }
-button.on,
-.on {
-  background: color-mix(in srgb, var(--purple) 14%, #171825);
-  color: var(--purple);
-  border-color: color-mix(in srgb, var(--purple) 24%, transparent);
+nav button:nth-child(5) {
+  margin-top: 19px;
+}
+nav button:nth-child(7) {
+  margin-top: 19px;
 }
 .session {
   margin-top: auto;
-  padding: 15px 8px 4px;
-  border-radius: 14px;
-  background: #1e202e;
+  padding: 16px 0 0;
+  border-top: 1px solid var(--line);
 }
 .session small {
   padding-left: 12px;
 }
-.session i {
-  background: var(--mint);
+.session i,
+.recordDot {
+  background: #878c88;
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   margin-right: 8px;
 }
-.session .live {
-  background: #ff517b;
+.session .live,
+.recordDot {
+  background: #f17c70;
 }
 .workspace {
-  padding: 26px clamp(20px, 3vw, 54px) 50px;
-  max-width: 1620px;
+  padding: 30px clamp(26px, 4vw, 72px) 50px;
+  max-width: 1520px;
   width: 100%;
-  margin: auto;
-  margin-top: 0;
+  margin: 0 auto;
   min-width: 0;
 }
 header {
   margin-bottom: 24px;
 }
-header small {
-  color: var(--mint);
-}
 h1,
 h2,
 h3,
 strong {
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.025em;
 }
 h1 {
-  font-size: 26px;
+  font-size: 25px;
 }
 h2 {
-  font-size: 19px;
-  margin: 22px 0 12px;
+  font-size: 18px;
+  margin: 24px 0 14px;
 }
 h3 {
   font-size: 16px;
   margin-bottom: 6px;
 }
 .workspace p {
-  color: #b6bdd1;
+  color: #bcbeba;
   margin: 8px 0 18px;
 }
 .workspace [role="alert"] {
-  color: #ffa2af;
+  color: #ff9d91;
 }
 .hero,
 .panel,
-.stats > div,
 .preset {
   background: var(--card);
   border: 1px solid var(--line);
-  padding: 19px;
-  border-radius: 16px;
+  padding: 20px;
+  border-radius: 10px;
 }
 .hero {
-  padding: 32px;
-  background:
-    radial-gradient(ellipse at 89% 120%, #483a9e, transparent 65%),
-    linear-gradient(115deg, #222238, #252040);
-  border-color: #413860;
+  padding: 30px;
   position: relative;
   overflow: hidden;
 }
-.hero:after {
-  content: "";
+.hero h2 {
+  font-size: 25px;
+  margin: 4px 0;
+}
+.homeHero {
+  background: #232524;
+  min-height: 218px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 34px 32% 34px 34px;
+}
+.homeHero h2 {
+  font-size: clamp(25px, 2.35vw, 38px);
+  letter-spacing: -0.04em;
+}
+.sleeve {
   position: absolute;
-  inset: 0 0 0 65%;
-  background: repeating-linear-gradient(
-    90deg,
-    transparent 0 9px,
-    #bca5ff66 10px 14px
-  );
-  mask: radial-gradient(ellipse, black, transparent 72%);
-  transform: skew(-18deg);
+  right: 5%;
+  width: 23%;
+  max-width: 245px;
+  aspect-ratio: 1;
+  top: 50%;
+  transform: translateY(-50%) rotate(-10deg);
+  background: #ce8153;
+  box-shadow: 1px 10px 24px #0004;
   pointer-events: none;
 }
-.hero small {
-  letter-spacing: 2px;
-  font-size: 11px;
-  color: #c6b5ff;
+.sleeve:before {
+  content: "";
+  position: absolute;
+  inset: 2%;
+  border: 1px solid #1c181566;
 }
-.hero h2 {
-  font-size: 27px;
-  margin: 8px 0;
+.sleeve div {
+  position: absolute;
+  inset: 2% -18% 2% 22%;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, #262421 0 2%, #e7b870 2% 22%, transparent 22%),
+    repeating-radial-gradient(circle, #111313 0 3px, #292a29 3px 4px);
+  border: 5px solid #111;
+}
+.sleeve:after {
+  content: "";
+  position: absolute;
+  inset: 0 59% 0 0;
+  background: repeating-linear-gradient(0deg, #eebc76 0 5%, #222523 5% 9%);
+  border-right: 4px solid #c77d50;
 }
 .tools {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-}
-.tools button {
-  padding: 8px 11px;
 }
 .stats,
 .cards {
@@ -152,35 +169,49 @@ h3 {
   gap: 14px;
   margin: 18px 0;
 }
+.stats {
+  padding: 8px 0;
+}
+.stats > div {
+  border-left: 1px solid var(--line);
+  padding-left: 18px;
+}
+.stats > div:first-child {
+  border: 0;
+  padding-left: 0;
+}
 .stats strong {
-  font-size: 23px;
+  font-size: 21px;
   display: block;
-  margin-top: 3px;
+  margin-top: 4px;
+  font-variant-numeric: tabular-nums;
 }
 .cards {
-  grid-template-columns: repeat(auto-fill, minmax(245px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
 }
 .activity {
   display: flex;
   gap: 24px;
   align-items: center;
+  padding: 14px 20px;
 }
 .activity div {
   flex: 1;
   display: flex;
   align-items: end;
   gap: 6px;
-  height: 35px;
+  height: 32px;
 }
 .activity i {
   flex: 1;
-  border-radius: 3px;
+  border-radius: 2px;
 }
 .rows article {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin-top: 10px;
+  margin-top: 8px;
+  flex-wrap: wrap;
 }
 .cards article .tools {
   margin-top: 14px;
@@ -194,28 +225,59 @@ h3 {
   text-align: left;
   overflow-wrap: anywhere;
 }
+.preset {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr);
+  justify-content: start;
+  column-gap: 14px;
+  white-space: normal;
+  padding: 16px;
+}
+.preset.on {
+  border-color: color-mix(in srgb, var(--accent) 50%, var(--line));
+}
+.preset b {
+  font-weight: 600;
+}
+.preset small {
+  line-height: 1.3;
+  text-transform: capitalize;
+}
 .empty {
   margin: 14px 0;
   padding: 28px;
 }
 .empty svg {
-  color: var(--purple);
+  color: var(--accent);
 }
 .art {
   width: 100%;
-  height: 84px;
+  height: 76px;
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 4px;
-  background: linear-gradient(130deg, #282342, #46377c);
-  border-radius: 10px;
+  gap: 3px;
+  background: color-mix(in srgb, currentColor 11%, #141515);
+  border-radius: 5px;
   margin-bottom: 12px;
+  overflow: hidden;
 }
 .art i {
   width: 3px;
-  background: #baadff;
-  border-radius: 4px;
+  background: currentColor;
+  border-radius: 1px;
+}
+.preset .art {
+  height: 46px;
+  grid-row: span 2;
+  margin: 0;
+  gap: 2px;
+}
+.preset .art i {
+  width: 2px;
+}
+.preset .art i:not(:nth-child(4n)) {
+  display: none;
 }
 .config {
   display: grid;
@@ -233,14 +295,81 @@ h3 {
 .config select {
   margin-left: 10px;
 }
-@media (max-width: 1000px) {
+.config .hero p {
+  margin-bottom: 6px;
+}
+@media (max-width: 1150px) {
   .shell {
     grid-template-columns: 170px minmax(0, 1fr);
   }
   aside {
-    padding: 20px 6px;
+    padding: 18px 5px;
+  }
+  .workspace {
+    padding: 22px;
+  }
+  .homeHero .sleeve {
+    width: 21%;
+  }
+}
+@media (max-width: 950px) {
+  .shell,
+  .shell.editing {
+    grid-template-columns: 62px minmax(0, 1fr);
+  }
+  aside .brand {
+    font-size: 0;
+    margin: auto auto 0;
+    margin-top: 0;
+  }
+  aside .brand svg {
+    margin: 0;
+  }
+  nav button,
+  .session button {
+    justify-content: center;
+  }
+  nav button span,
+  .session small {
+    display: none;
+  }
+  .session button {
+    font-size: 0;
+    gap: 0;
+    width: 100%;
   }
   .stats {
     grid-template-columns: repeat(2, 1fr);
+  }
+  .homeHero {
+    padding: 24px;
+  }
+  .sleeve {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  .workspace {
+    padding: 12px;
+  }
+  .shell:not(.editing) {
+    display: block;
+  }
+  .shell:not(.editing) aside {
+    height: auto;
+    position: static;
+    padding: 4px 8px;
+  }
+  .shell:not(.editing) nav {
+    margin: 2px 0;
+    display: flex;
+    justify-content: space-evenly;
+  }
+  .shell:not(.editing) nav button {
+    margin: 0;
+    padding: 9px;
+  }
+  .shell:not(.editing) .session {
+    display: none;
   }
 }

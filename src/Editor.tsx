@@ -50,6 +50,8 @@ export function Editor({
   reload: () => Promise<void>;
   exporting: boolean;
 }) {
+  const [tool, showTool] = useState("Edit"),
+    [inspector, inspect] = useState("Track FX");
   const [adlib, record] = useState(false);
   const [clipboard, copyTo] = useState<Phrase | null>(null);
   const [focus, focusClip] = useState(-1);
@@ -146,6 +148,7 @@ export function Editor({
   }, [p.id]);
   function select(i: number) {
     setIndex(i);
+    if (!i) showTool("Edit");
     focusClip(-1);
   }
   function stop() {
@@ -185,6 +188,7 @@ export function Editor({
         ),
         layer,
       };
+      showTool("Edit");
       select(mix.tracks.length);
       change({ ...mix, tracks: [...mix.tracks, next] });
     } finally {
@@ -221,6 +225,7 @@ export function Editor({
     stop();
     update(s.mix);
     setIndex(s.index);
+    if (!s.index) showTool("Edit");
     focusClip(s.focus);
     mark(s.range);
     seek(s.pos);
@@ -390,6 +395,8 @@ export function Editor({
     return () => window.removeEventListener("keydown", key);
   });
   function keepAdlib(samples: Float32Array, from: number, to: number) {
+    showTool("Edit");
+    inspect("Track FX");
     const layer = crypto.randomUUID();
     layers.current.set(layer, samples);
     let number = 1;
@@ -412,6 +419,7 @@ export function Editor({
   }
   function moveClip(i: number, j: number, delta: number) {
     stop();
+    showTool("Edit");
     const v = mix.tracks[i],
       c = v.clips[j];
     const old = (c.shift || 0) + v.offset / 1000;
@@ -552,7 +560,8 @@ export function Editor({
             : null;
         }}
       >
-        <div className="tools">
+        <div className="tools projectBar">
+          <small className="overline">Studio</small>
           <input
             className="grow"
             aria-label="Project name"
@@ -569,7 +578,7 @@ export function Editor({
             disabled={!past.length}
             onClick={undo}
           >
-            <Undo2 /> Undo <kbd>Ctrl+Z</kbd>
+            <Undo2 /> Undo
           </button>
           <button
             title="Redo"
@@ -577,7 +586,7 @@ export function Editor({
             disabled={!future.length}
             onClick={redo}
           >
-            <Redo2 /> Redo <kbd>Ctrl+Y</kbd>
+            <Redo2 /> Redo
           </button>
           <button onClick={persist}>
             <Save /> Save
@@ -592,11 +601,7 @@ export function Editor({
             <Download /> Export
           </button>
         </div>
-        <div className="row my-4">
-          <small>
-            {p.rate / 1000} kHz · {Math.round(1000 * p.latency)} ms output ·{" "}
-            {Math.round(1000 * p.inputLatency) || "unknown"} ms input
-          </small>
+        <div className="feedback">
           <small role="status">{busy ? "Working…" : message}</small>
         </div>
         <div className="editor">
@@ -651,40 +656,8 @@ export function Editor({
                   <ZoomIn />
                 </button>
               </div>
-              <div className="tools mixerActions">
-                <button
-                  className={raw ? "on" : ""}
-                  onClick={() => compare(!raw)}
-                >
-                  {raw ? "Bypassed" : "Bypass FX"}
-                </button>
-                <button
-                  className="on"
-                  onClick={() => {
-                    compare(false);
-                    change(magic(mix, b));
-                  }}
-                >
-                  <WandSparkles />
-                  Magic Mix
-                </button>
-                <button
-                  className="primary"
-                  title="Balance tracks and apply Natural mastering"
-                  onClick={() => {
-                    compare(false);
-                    change({
-                      ...magic(mix, b),
-                      master: 0,
-                      mastering: "Natural",
-                    });
-                  }}
-                >
-                  Mix &amp; Master
-                </button>
-              </div>
             </section>
-            <div className="tools mt-3">
+            <div className="tools layerActions">
               <button
                 className="primary"
                 disabled={
@@ -695,7 +668,8 @@ export function Editor({
                   record(true);
                 }}
               >
-                ● Record ad-lib
+                <span className="recordDot" />
+                Record ad-lib
               </button>
               {mix.tracks.length >= 8 && (
                 <small>
@@ -708,15 +682,13 @@ export function Editor({
                   value=""
                   onChange={(e) => addLayer(e.target.value)}
                 >
-                  <option value="">+ Layer vocals from another take</option>
+                  <option value="">Add vocal layer</option>
                   {takes.map((q) => (
                     <option value={q.id} key={q.id}>
                       {q.name} · {new Date(q.date).toLocaleTimeString()}
                     </option>
                   ))}
                 </select>
-              ) : !takes.length ? (
-                <small>Save another take to layer its vocals here.</small>
               ) : null}
               {index > 1 && (
                 <button
@@ -731,34 +703,34 @@ export function Editor({
                   Remove layer
                 </button>
               )}
-            </div>
-            <div className="tools cues">
-              <button onClick={addCue} title="Save a time or selection (M)">
-                <BookmarkPlus />
-                {selected ? "Mark section" : "Add marker"}
-              </button>
-              {cues.map((cue, i) => (
-                <span key={i}>
-                  <button
-                    onClick={() => jump(cue.start, cue.end)}
-                    title={cue.name}
-                  >
-                    {cue.name}{" "}
-                    <small>
-                      {time(cue.start)}
-                      {cue.end > cue.start ? " – " + time(cue.end) : ""}
-                    </small>
-                  </button>
-                  <button
-                    aria-label={"Remove marker " + cue.name}
-                    onClick={() =>
-                      change({ ...mix, cues: cues.filter((_, j) => j !== i) })
-                    }
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
+              <div className="tools cues">
+                <button onClick={addCue} title="Save a time or selection (M)">
+                  <BookmarkPlus />
+                  {selected ? "Mark section" : "Add marker"}
+                </button>
+                {cues.map((cue, i) => (
+                  <span key={i}>
+                    <button
+                      onClick={() => jump(cue.start, cue.end)}
+                      title={cue.name}
+                    >
+                      {cue.name}{" "}
+                      <small>
+                        {time(cue.start)}
+                        {cue.end > cue.start ? " – " + time(cue.end) : ""}
+                      </small>
+                    </button>
+                    <button
+                      aria-label={"Remove marker " + cue.name}
+                      onClick={() =>
+                        change({ ...mix, cues: cues.filter((_, j) => j !== i) })
+                      }
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+              </div>
             </div>
             <div className="timeline">
               <div className="labels">
@@ -809,6 +781,7 @@ export function Editor({
                     el.setPointerCapture(e.pointerId);
                     const x = ((e.clientX - r.left) / r.width) * duration;
                     focusClip(-1);
+                    showTool("Edit");
                     anchor.current = x;
                     seek(x);
                     mark([x, x]);
@@ -876,148 +849,235 @@ export function Editor({
                 </div>
               </div>
             </div>
-            <div className="panel">
-              <div className="tools">
-                {["Split", "Trim", "Delete", "Fade in", "Fade out"].map(
-                  (op) => (
-                    <button
-                      key={op}
-                      disabled={op === "Split" ? !pos && !selected : !selected}
-                      onClick={() => edit(op)}
-                    >
-                      {op}
-                    </button>
-                  ),
-                )}
-                <button
-                  onClick={() => {
-                    focusClip(-1);
-                    patch({ clips: initial(p).tracks[0].clips });
-                  }}
-                >
-                  Restore clips
-                </button>
+            <div className="bottomTools">
+              <div className="switcher">
+                {(index ? ["Edit", "Timing", "Pitch"] : ["Edit"]).map((x) => (
+                  <button
+                    key={x}
+                    aria-pressed={tool === x}
+                    onClick={() => showTool(x)}
+                  >
+                    {x}
+                  </button>
+                ))}
+                <small>{t.name}</small>
               </div>
-              <div className="tools phrase">
-                <button disabled={!selected || !current} onClick={() => copy()}>
-                  Copy
-                </button>
-                <button
-                  disabled={!selected || !current}
-                  onClick={() => copy(true)}
-                >
-                  Cut
-                </button>
-                <button
-                  title="Replace audio at the playhead on this track"
-                  disabled={!clipboard || clipboard.source !== trackId}
-                  onClick={() => paste(clipboard, pos)}
-                >
-                  Paste
-                </button>
-                <button
-                  title="Replace the next interval with this phrase"
-                  disabled={!selected || !current}
-                  onClick={duplicate}
-                >
-                  Duplicate
-                </button>
-                {selected && (
-                  <button onClick={() => jump(pos)}>Deselect</button>
-                )}
-              </div>
-              {(selected || clipboard) && (
-                <small>
-                  Paste and Duplicate replace audio in the destination range on
-                  this track. Undo restores it.
-                </small>
-              )}
-              {selected && current && (
-                <div className="clipTools">
-                  <Slider
-                    name="Clip gain"
-                    unit="dB"
-                    min={-60}
-                    max={18}
-                    value={current.gain ?? 0}
-                    on={(gain) => adjust({ gain })}
-                  />
+              {tool === "Edit" && (
+                <div className="editBody">
                   <div className="tools">
-                    <button onClick={() => adjust({ muted: !current.muted })}>
-                      {current.muted ? "Unmute clip" : "Mute clip"}
-                    </button>
-                    <button onClick={() => adjust({ gain: 0, muted: false })}>
-                      Reset clip level
-                    </button>
-                    {focus >= 0 &&
-                      [-10, 10].map((n) => (
+                    {["Split", "Trim", "Delete", "Fade in", "Fade out"].map(
+                      (op) => (
                         <button
-                          key={n}
-                          onClick={() => moveClip(index, focus, n / 1000)}
+                          key={op}
+                          disabled={
+                            op === "Split" ? !pos && !selected : !selected
+                          }
+                          onClick={() => edit(op)}
                         >
-                          {n < 0 ? "Earlier" : "Later"} 10 ms
+                          {op}
                         </button>
-                      ))}
-                  </div>
-                </div>
-              )}
-              <small className="mt-3">
-                {selected
-                  ? (z - a).toFixed(3) + " s selected · " + t.name
-                  : "Drag across a phrase to edit it. Click a clip header to select it or drag the header to move it."}{" "}
-                Changes pause playback. Press play to preview.
-              </small>
-              {index > 0 && (
-                <Timing
-                  key={index}
-                  p={p}
-                  b={b}
-                  offset={t.offset}
-                  lead={index === 1}
-                  apply={(offset) => patch({ offset })}
-                />
-              )}
-              <div className="mastering">
-                <div className="tools">
-                  <b>Mastering</b>
-                  {styles.map((style) => (
+                      ),
+                    )}
                     <button
-                      key={style}
-                      aria-pressed={(mix.mastering || "Off") === style}
-                      className={(mix.mastering || "Off") === style ? "on" : ""}
                       onClick={() => {
-                        compare(false);
-                        change({ ...mix, mastering: style });
+                        focusClip(-1);
+                        patch({ clips: initial(p).tracks[0].clips });
                       }}
                     >
-                      {style}
+                      Restore clips
                     </button>
-                  ))}
+                  </div>
+                  <div className="tools phrase">
+                    <button
+                      disabled={!selected || !current}
+                      onClick={() => copy()}
+                    >
+                      Copy
+                    </button>
+                    <button
+                      disabled={!selected || !current}
+                      onClick={() => copy(true)}
+                    >
+                      Cut
+                    </button>
+                    <button
+                      title="Replace audio at the playhead on this track"
+                      disabled={!clipboard || clipboard.source !== trackId}
+                      onClick={() => paste(clipboard, pos)}
+                    >
+                      Paste
+                    </button>
+                    <button
+                      title="Replace the next interval with this phrase"
+                      disabled={!selected || !current}
+                      onClick={duplicate}
+                    >
+                      Duplicate
+                    </button>
+                    {selected && (
+                      <button onClick={() => jump(pos)}>Deselect</button>
+                    )}
+                  </div>
+                  {clipboard && (
+                    <small>Paste replaces the destination on this track.</small>
+                  )}
+                  {selected && current && (
+                    <div className="clipTools">
+                      <Slider
+                        name="Clip gain"
+                        unit="dB"
+                        min={-60}
+                        max={18}
+                        value={current.gain ?? 0}
+                        on={(gain) => adjust({ gain })}
+                      />
+                      <div className="tools">
+                        <button
+                          onClick={() => adjust({ muted: !current.muted })}
+                        >
+                          {current.muted ? "Unmute clip" : "Mute clip"}
+                        </button>
+                        <button
+                          onClick={() => adjust({ gain: 0, muted: false })}
+                        >
+                          Reset clip level
+                        </button>
+                        {focus >= 0 &&
+                          [-10, 10].map((n) => (
+                            <button
+                              key={n}
+                              onClick={() => moveClip(index, focus, n / 1000)}
+                            >
+                              {n < 0 ? "Earlier" : "Later"} 10 ms
+                            </button>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                  <small>
+                    {selected
+                      ? (z - a).toFixed(2) + " s selected"
+                      : "Drag across a waveform to select a phrase. Drag a clip header to move it."}
+                  </small>
                 </div>
-                <small>
-                  {raw
-                    ? "Preview bypassed. Export uses the selected master."
-                    : mix.mastering === "Natural"
-                      ? "Gentle compression and level balancing · −1.2 dBFS peak ceiling"
-                      : mix.mastering === "Punchy"
-                        ? "Louder with firmer compression · −1.2 dBFS peak ceiling"
-                        : "Choose a sound for the full mix. Stems stay unmastered."}
-                </small>
-              </div>
-              <Slider
-                name="Master output"
-                min={-60}
-                max={12}
-                unit="dB"
-                value={mix.master}
-                on={(master) => change({ ...mix, master }, true)}
-              />
+              )}
+              {tool === "Timing" && (
+                <div className="editBody">
+                  {index > 0 && (
+                    <Timing
+                      key={index}
+                      p={p}
+                      b={b}
+                      offset={t.offset}
+                      lead={index === 1}
+                      apply={(offset) => patch({ offset })}
+                    />
+                  )}
+                  <small>
+                    {p.rate / 1000} kHz · {Math.round(1000 * p.latency)} ms
+                    output · {Math.round(1000 * p.inputLatency) || "unknown"} ms
+                    input
+                  </small>
+                </div>
+              )}
+              {tool === "Pitch" && (
+                <>
+                  {index > 0 && (
+                    <PitchView input={b[index + 1]} rate={p.rate} t={t} />
+                  )}
+                </>
+              )}
             </div>
-            {index > 0 && (
-              <PitchView input={b[index + 1]} rate={p.rate} t={t} />
-            )}
           </div>
-          <Effects t={t} patch={patch} vocal={!!index} />
+          <section className="inspector">
+            <div className="switcher">
+              {["Track FX", "Master"].map((x) => (
+                <button
+                  key={x}
+                  aria-pressed={inspector === x}
+                  onClick={() => inspect(x)}
+                >
+                  {x}
+                </button>
+              ))}
+            </div>
+            {inspector === "Master" ? (
+              <div className="masterBody">
+                <h3>Mix assistant</h3>
+                <div className="tools mixerActions">
+                  <button
+                    className={raw ? "on" : ""}
+                    onClick={() => compare(!raw)}
+                  >
+                    {raw ? "Bypassed" : "Bypass FX"}
+                  </button>
+                  <button
+                    className="mixButton"
+                    onClick={() => {
+                      compare(false);
+                      change(magic(mix, b));
+                    }}
+                  >
+                    <WandSparkles />
+                    Magic Mix
+                  </button>
+                  <button
+                    className="primary"
+                    title="Balance tracks and apply Natural mastering"
+                    onClick={() => {
+                      compare(false);
+                      change({
+                        ...magic(mix, b),
+                        master: 0,
+                        mastering: "Natural",
+                      });
+                    }}
+                  >
+                    Mix &amp; Master
+                  </button>
+                </div>
+                <div className="mastering">
+                  <div className="tools">
+                    <b>Mastering</b>
+                    {styles.map((style) => (
+                      <button
+                        key={style}
+                        aria-pressed={(mix.mastering || "Off") === style}
+                        className={
+                          (mix.mastering || "Off") === style ? "on" : ""
+                        }
+                        onClick={() => {
+                          compare(false);
+                          change({ ...mix, mastering: style });
+                        }}
+                      >
+                        {style}
+                      </button>
+                    ))}
+                  </div>
+                  <small>
+                    {raw
+                      ? "Preview bypassed. Export uses the selected master."
+                      : mix.mastering === "Natural"
+                        ? "Gentle compression and level balancing · −1.2 dBFS peak ceiling"
+                        : mix.mastering === "Punchy"
+                          ? "Louder with firmer compression · −1.2 dBFS peak ceiling"
+                          : "Choose a sound for the full mix. Stems stay unmastered."}
+                  </small>
+                </div>
+                <Slider
+                  name="Master output"
+                  min={-60}
+                  max={12}
+                  unit="dB"
+                  value={mix.master}
+                  on={(master) => change({ ...mix, master }, true)}
+                />
+              </div>
+            ) : (
+              <Effects t={t} patch={patch} vocal={!!index} />
+            )}
+          </section>
         </div>
       </fieldset>
       {adlib && (

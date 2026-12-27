@@ -41,7 +41,7 @@ function Meter({
                   ? i > 25
                     ? "#ff718e"
                     : label === "Browser audio"
-                      ? "var(--purple)"
+                      ? "var(--accent)"
                       : "var(--mint)"
                   : undefined,
             }}
@@ -107,7 +107,7 @@ function Popup() {
   return (
     <main
       className="popup"
-      style={{ "--purple": s.accent } as React.CSSProperties}
+      style={{ "--accent": s.accent } as React.CSSProperties}
     >
       <div className="row">
         <Logo />
@@ -115,7 +115,7 @@ function Popup() {
           <Settings />
         </button>
       </div>
-      <p>Your browser. Your studio.</p>
+
       <div className="source">
         {/youtube/i.test(title) ? <Youtube color="#ff5159" /> : <Globe />}
         <div>
@@ -134,7 +134,7 @@ function Popup() {
       <Meter
         label="Your microphone"
         level={st.levels[1]}
-        info={permission === "granted" ? "Allowed" : permission}
+        info={allowed ? "Ready" : permission}
       />
       {!active && (
         <div className="flex items-center gap-2 mt-3">
@@ -185,7 +185,7 @@ function Popup() {
           className="primary w-full"
           onClick={() => act("start")}
         >
-          <Circle fill="white" size={16} />
+          <Circle fill="currentColor" size={16} />
           {allowed ? "Start recording" : "Set up microphone"}
         </button>
       )}

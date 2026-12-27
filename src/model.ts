@@ -8,12 +8,13 @@ export const defaults = {
   autoTiming: true,
   preset: "Dry",
   format: "WAV",
-  accent: "#a789ff",
+  accent: "#efb664",
   count: 0,
 };
 export type Settings = typeof defaults;
 export const settings = (): Settings => {
   const saved = JSON.parse(localStorage.settings || "{}");
+  if (saved.accent === "#a789ff") delete saved.accent;
   return { ...defaults, autoTiming: !saved.offset, ...saved };
 };
 export const flat = {

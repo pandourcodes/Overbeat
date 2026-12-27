@@ -35,6 +35,7 @@ try {
   }
   await page.goto(base + "studio.html#Home");
   await page.getByText("Record your first song").waitFor();
+  await page.screenshot({ path: ".test-profile/home.png" });
   await page.getByRole("button", { name: "Record", exact: true }).click();
   await page.getByText("Allow microphone", { exact: true }).click();
   await page.getByText("Check access", { exact: true }).waitFor();
@@ -104,7 +105,7 @@ try {
   await page.getByText("Fixture", { exact: true }).first().waitFor();
   await page.getByText("Open", { exact: true }).first().click();
   await page.getByLabel("Add vocal layer").selectOption({ index: 1 });
-  await page.getByText("Vocal 2", { exact: true }).waitFor();
+  await page.locator(".labels").getByText("Vocal 2", { exact: true }).waitFor();
   await page.bringToFront();
   const gain = page.getByLabel("Lead vocal volume", { exact: true });
   const backing = page.getByLabel("Instrumental volume", { exact: true });
@@ -205,9 +206,11 @@ try {
   await page.locator(".clipTools input").press("ArrowLeft");
   await grip.filter({ hasText: "-1 dB" }).waitFor();
   console.log("Recorded ad-lib and edited phrase");
+  await page.getByRole("button", { name: "Master", exact: true }).click();
   await page.getByText("Magic Mix").click();
   await page.getByText("Mix & Master", { exact: true }).click();
   await page.locator(".labels").getByText("Lead vocal").click();
+  await page.getByRole("button", { name: "Timing", exact: true }).click();
   await page.getByText("Match backing audio").click();
   await page.getByText(/No consistent backing/).waitFor();
   await page.getByText("-10 ms", { exact: true }).click();
@@ -218,14 +221,26 @@ try {
   await page.getByText("Save", { exact: true }).click();
   await page.getByText("Saved locally").waitFor();
   await page.reload();
-  await page.getByText("Vocal 2", { exact: true }).waitFor();
+  await page.locator(".labels").getByText("Vocal 2", { exact: true }).waitFor();
+  await page.getByTitle("Chorus", { exact: true }).waitFor();
+  for (const width of [1440, 1024, 800, 1280]) {
+    await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 });
+    await page.screenshot({ path: ".test-profile/studio-" + width + ".png" });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      "Overflow at " + width,
+    );
+  }
+  await page.getByRole("button", { name: "Master", exact: true }).click();
   assert.equal(
     await page
       .getByRole("button", { name: "Natural", exact: true })
       .getAttribute("aria-pressed"),
     "true",
   );
-  await page.getByTitle("Chorus", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Timing", exact: true }).click();
   assert.equal(await page.locator(".timing input").inputValue(), "-10");
   assert.equal(await page.locator(".lane").nth(1).locator(".grip").count(), 3);
   assert.match(

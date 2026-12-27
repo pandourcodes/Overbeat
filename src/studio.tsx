@@ -104,10 +104,10 @@ function App() {
     void reload();
   }, [active, st.id]);
   useEffect(() => {
-    document.documentElement.style.setProperty("--purple", s.accent);
+    document.documentElement.style.setProperty("--accent", s.accent);
   }, [s.accent]);
   return (
-    <div className="shell">
+    <div className={page === "Studio" && p ? "shell editing" : "shell"}>
       <aside>
         <Logo />
         <nav>
@@ -117,12 +117,14 @@ function App() {
               <button
                 className={page === label ? "on" : ""}
                 key={label}
+                title={label}
+                aria-label={label}
                 onClick={() => {
                   if (page !== label) go(label);
                 }}
               >
                 <Icon />
-                {label}
+                <span>{label}</span>
               </button>
             );
           })}
@@ -134,6 +136,8 @@ function App() {
           </small>
           {active ? (
             <button
+              title="Stop take"
+              aria-label="Stop take"
               onClick={() => command("stop")}
               disabled={st.phase === "Saving" || st.phase === "Connecting"}
             >
@@ -141,7 +145,11 @@ function App() {
               Stop take
             </button>
           ) : (
-            <button onClick={() => go("Record")}>
+            <button
+              title="New recording"
+              aria-label="New recording"
+              onClick={() => go("Record")}
+            >
               <Mic2 />
               New recording
             </button>
@@ -151,7 +159,7 @@ function App() {
       <main className="workspace">
         <header className="row">
           <h1>{page}</h1>
-          <small>● &nbsp; Stored on this device</small>
+          <small>On this device</small>
         </header>
         {notice && (
           <button role="alert" onClick={() => set("")}>
@@ -161,12 +169,12 @@ function App() {
         {st.error && <p role="alert">{st.error}</p>}
         {page === "Home" && (
           <>
-            <div className="hero">
-              <small>OVERBEAT &nbsp; / &nbsp; LOCAL STUDIO</small>
-              <h2>
-                {p ? "Ready for another take?" : "Record your first song"}
-              </h2>
-              <p>Keep the backing track and your voice on separate channels.</p>
+            <div className="hero homeHero">
+              <div className="sleeve" aria-hidden="true">
+                <div />
+              </div>
+              <h2>{p ? "Start a new take" : "Record your first song"}</h2>
+              <p>Record your voice and browser audio on separate tracks.</p>
               <div className="tools">
                 <button className="primary" onClick={() => go("Record")}>
                   <Mic2 /> Start recording
@@ -178,14 +186,18 @@ function App() {
                 )}
               </div>
             </div>
-            <Insights projects={projects} />
-            <div className="row">
-              <h2>Recent recordings</h2>
-              <button onClick={() => go("My Library")}>
-                View library <ArrowRight />
-              </button>
-            </div>
-            <Collection items={projects.slice(0, 3)} />
+            {projects.length > 0 && <Insights projects={projects} />}
+            {projects.length > 0 && (
+              <>
+                <div className="row">
+                  <h2>Recent recordings</h2>
+                  <button onClick={() => go("My Library")}>
+                    View library <ArrowRight />
+                  </button>
+                </div>
+                <Collection items={projects.slice(0, 3)} />
+              </>
+            )}
             {projects.some((q) => q.fav) && (
               <>
                 <h2>Favourites</h2>
@@ -198,10 +210,9 @@ function App() {
         {(page === "Vocal Presets" || page === "Home") && (
           <>
             <p>
-              Choose a default for new takes. Preview and customize each sound
-              in Studio.
+              Choose a starting sound for new takes. Fine-tune it in Studio.
             </p>
-            <div className="cards">
+            <div className="cards presets">
               {Object.entries(presets())
                 .slice(0, page === "Home" ? 3 : undefined)
                 .map(([name, fx], i) => (
@@ -213,7 +224,10 @@ function App() {
                     <Art index={i} />
                     <b>{name}</b>
                     <small>
-                      {Object.keys(fx).join(" · ") || "No processing"}
+                      {Object.keys(fx)
+                        .filter((k) => fx[k as keyof typeof fx])
+                        .slice(0, 3)
+                        .join(" · ") || "No processing"}
                     </small>
                   </button>
                 ))}
@@ -248,7 +262,7 @@ function Art({ index }: { index: number }) {
   return (
     <div
       className="art"
-      style={{ filter: "hue-rotate(" + index * 42 + "deg)" }}
+      style={{ color: ["#efb664", "#79beb0", "#d68a76", "#9baed2"][index % 4] }}
     >
       {Array.from({ length: 36 }, (_, i) => (
         <i

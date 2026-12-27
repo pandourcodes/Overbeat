@@ -17,6 +17,13 @@ const controls: Partial<Record<keyof FX, [string, number, number, string]>> = {
   tune: ["Pitch correction", 0, 100, "%"],
   speed: ["Correction speed", 5, 250, "ms"],
 };
+const groups: [string, (keyof FX)[]][] = [
+  ["Level & pan", ["gain", "pan"]],
+  ["Equalizer", ["bass", "mid", "treble", "clarity", "filter", "lowpass"]],
+  ["Dynamics", ["compression", "gate"]],
+  ["Space", ["reverb", "delay"]],
+  ["Pitch", ["shift", "tune", "speed"]],
+];
 export function Effects({
   t,
   patch,
@@ -42,12 +49,13 @@ export function Effects({
     apply(name);
   }
   return (
-    <section className="panel fx">
-      <h3>{t.name} effects</h3>
+    <section className="fx">
+      <h3>{t.name}</h3>
       {vocal && (
         <>
           <select
             className="w-full"
+            aria-label="Vocal preset"
             value={t.preset}
             onChange={(e) => apply(e.target.value)}
           >
@@ -61,59 +69,73 @@ export function Effects({
         </>
       )}
       <button onClick={() => apply("Dry")}>Reset</button>
-      {(Object.keys(controls) as (keyof FX)[]).map((k) => {
-        if (!vocal && ["gate", "shift", "tune", "speed"].includes(k))
-          return null;
-        const [name, min, max, unit] = controls[k]!,
-          off = t.bypass.includes(k);
-        return (
-          <div key={k}>
-            {k === "shift" && <small>Experimental · solo voice only</small>}
-            <div className="flex gap-2">
-              <input
-                aria-label={"Enable " + name}
-                type="checkbox"
-                checked={!off}
-                onChange={() =>
-                  patch({
-                    bypass: off
-                      ? t.bypass.filter((x) => x !== k)
-                      : [...t.bypass, k],
-                  })
-                }
-              />
-              <div className={"grow " + (off ? "opacity-50" : "")}>
-                <Slider
-                  {...{ name, min, max, unit }}
-                  value={t.fx[k]}
-                  on={(v) => patch({ fx: { ...t.fx, [k]: v } })}
-                />
+      {groups
+        .filter(([group]) => vocal || group !== "Pitch")
+        .map(([group, keys]) => (
+          <details
+            key={group}
+            open={group === "Level & pan" || group === "Space"}
+          >
+            <summary>{group}</summary>
+            {keys.map((k) => {
+              if (!vocal && ["gate", "shift", "tune", "speed"].includes(k))
+                return null;
+              const [name, min, max, unit] = controls[k]!,
+                off = t.bypass.includes(k);
+              return (
+                <div key={k}>
+                  {k === "shift" && (
+                    <small>Experimental · solo voice only</small>
+                  )}
+                  <div className="flex gap-2">
+                    <input
+                      aria-label={"Enable " + name}
+                      type="checkbox"
+                      checked={!off}
+                      onChange={() =>
+                        patch({
+                          bypass: off
+                            ? t.bypass.filter((x) => x !== k)
+                            : [...t.bypass, k],
+                        })
+                      }
+                    />
+                    <div className={"grow " + (off ? "opacity-50" : "")}>
+                      <Slider
+                        {...{ name, min, max, unit }}
+                        value={t.fx[k]}
+                        on={(v) => patch({ fx: { ...t.fx, [k]: v } })}
+                      />
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+            {group === "Pitch" && (
+              <div className="tools">
+                {(["scale", "key"] as const).map((k, i) => (
+                  <select
+                    key={k}
+                    aria-label={k}
+                    value={t.fx[k]}
+                    onChange={(e) =>
+                      patch({ fx: { ...t.fx, [k]: +e.target.value } })
+                    }
+                  >
+                    {(i
+                      ? "C C# D D# E F F# G G# A A# B".split(" ")
+                      : ["Chromatic", "Major", "Minor"]
+                    ).map((v, j) => (
+                      <option key={v} value={j}>
+                        {v}
+                      </option>
+                    ))}
+                  </select>
+                ))}
               </div>
-            </div>
-          </div>
-        );
-      })}
-      {vocal && (
-        <div className="tools">
-          {(["scale", "key"] as const).map((k, i) => (
-            <select
-              key={k}
-              aria-label={k}
-              value={t.fx[k]}
-              onChange={(e) => patch({ fx: { ...t.fx, [k]: +e.target.value } })}
-            >
-              {(i
-                ? "C C# D D# E F F# G G# A A# B".split(" ")
-                : ["Chromatic", "Major", "Minor"]
-              ).map((v, j) => (
-                <option key={v} value={j}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          ))}
-        </div>
-      )}
+            )}
+          </details>
+        ))}{" "}
     </section>
   );
 }

@@ -50,8 +50,11 @@ export function Wave({
     }
     const wave = WaveSurfer.create({
       container: el.current!,
-      waveColor: index ? "#66ddbf" : "#ad8aff",
-      height: 90,
+      waveColor: ["#77bdba", "#edaf71", "#c18eab", "#9baed2"][index % 4],
+      barWidth: 2,
+      barGap: 1,
+      barRadius: 1,
+      height: 76,
       cursorWidth: 0,
       normalize: true,
       interact: false,
@@ -66,7 +69,7 @@ export function Wave({
       <div
         style={{
           position: "absolute",
-          top: 20,
+          top: 27,
           isolation: "isolate",
           width: "100%",
           left: pct(track.offset / 1000),
