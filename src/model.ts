@@ -52,7 +52,15 @@ export const presets = (): Record<string, Partial<FX>> => ({
   ...recipes,
   ...JSON.parse(localStorage.custom || "{}"),
 });
-export type Clip = { a: number; b: number; fadeIn: number; fadeOut: number };
+export type Clip = {
+  shift?: number;
+  gain?: number;
+  muted?: boolean;
+  a: number;
+  b: number;
+  fadeIn: number;
+  fadeOut: number;
+};
 export function track(
   name: string,
   duration: number,
@@ -70,11 +78,13 @@ export function track(
     mute: false,
     solo: false,
     volume: 0,
-    clips: [{ a: 0, b: duration, fadeIn: 0, fadeOut: 0 }],
+    clips: [{ a: 0, b: duration, fadeIn: 0, fadeOut: 0 }] as Clip[],
   };
 }
 export type Track = ReturnType<typeof track>;
+export type Cue = { name: string; start: number; end: number };
 export type Mix = {
+  cues?: Cue[];
   tracks: Track[];
   master: number;
   mastering?: import("./audio/master").MasterStyle;

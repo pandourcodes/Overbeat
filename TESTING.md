@@ -4,6 +4,11 @@ Run `npm test`, `npm run build`, `npm run test:browser` and `npm run test:captur
 
 ## Manual tests
 
+- [ ] Drag a volume slider, change a second one and undo once. Verify only the second change reverted. Test Ctrl+Y, Ctrl+Shift+Z, branching after undo and native text editing in the project name.
+- [ ] Mark a chorus, preview it once, cut and paste a phrase, undo, and duplicate it. Check that the saved section and audio survive a backup round trip.
+
+- [ ] Select a phrase, record an ad-lib with headphones and confirm it stops at the selection end. Check early stop and discard. Split a lead phrase, move its header, adjust gain, mute and fade it. Check undo, save, reload, backup import and full mix export. Verify the original vocal export remains unchanged.
+
 - [ ] Make a short calibration take with varied backing music reaching the microphone. Match backing audio, save the offset for new takes, and verify a second take with the same devices. Check that a clean, isolated voice does not receive a spurious match.
 - [ ] Compare Natural, Punchy and Off at matched playback volume. Check that full-mix export preserves timing and that stems skip mastering.
 

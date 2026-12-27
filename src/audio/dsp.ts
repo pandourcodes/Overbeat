@@ -108,10 +108,17 @@ export function processVoice(x: Float32Array, rate: number, f: FX) {
 }
 export function region(clips: Clip[], a: number, b: number, op: string) {
   return clips.flatMap((c) => {
-    const lo = Math.max(a, c.a),
-      hi = Math.min(b, c.b);
+    const shift = c.shift ?? 0;
+    const lo = a - shift < c.a + 1e-7 ? c.a : a - shift,
+      hi = b - shift > c.b - 1e-7 ? c.b : b - shift;
     if (hi <= lo) return op === "Trim" ? [] : [c];
-    const part = (l: number, r: number) => ({ ...c, a: l, b: r });
+    const part = (l: number, r: number) => ({
+      ...c,
+      a: l,
+      b: r,
+      fadeIn: l === c.a ? Math.min(r - l, c.fadeIn) : 0,
+      fadeOut: r === c.b ? Math.min(r - l, c.fadeOut) : 0,
+    });
     return [
       ...(op !== "Trim" && lo > c.a ? [part(c.a, lo)] : []),
       ...(op === "Delete"

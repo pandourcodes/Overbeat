@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import {
   Undo2,
+  SkipBack,
+  BookmarkPlus,
   Redo2,
   Play,
   Pause,
@@ -22,6 +24,7 @@ import {
 import { read, saveMix, list, type Block } from "./db";
 import { region } from "./audio/dsp";
 import { magic, render } from "./audio/render";
+import { Adlib } from "./Adlib";
 import { Timing } from "./Timing";
 import { styles } from "./audio/master";
 import { PitchView } from "./PitchView";
@@ -30,6 +33,14 @@ import { Effects } from "./Effects";
 import { Slider } from "./shared";
 import { ExportDialog } from "./ExportDialog";
 import "./editor.css";
+import { copyPhrase, pastePhrase, type Phrase } from "./audio/arrange";
+type Snapshot = {
+  mix: Mix;
+  index: number;
+  range: number[];
+  focus: number;
+  pos: number;
+};
 export function Editor({
   project: p,
   reload,
@@ -39,6 +50,9 @@ export function Editor({
   reload: () => Promise<void>;
   exporting: boolean;
 }) {
+  const [adlib, record] = useState(false);
+  const [clipboard, copyTo] = useState<Phrase | null>(null);
+  const [focus, focusClip] = useState(-1);
   const saved = useRef(p);
   const dirty = useRef(false);
   useEffect(() => {
@@ -69,9 +83,9 @@ export function Editor({
   const [base, set] = useState<Block>(),
     [name, rename] = useState(p.name),
     [mix, update] = useState(p.mix || initial(p)),
-    [past, back] = useState<Mix[]>([]),
-    [future, forward] = useState<Mix[]>([]),
-    [index, select] = useState(1),
+    [past, back] = useState<Snapshot[]>([]),
+    [future, forward] = useState<Snapshot[]>([]),
+    [index, setIndex] = useState(1),
     [zoom, scale] = useState(1),
     [raw, compare] = useState(false),
     [dialog, show] = useState(exporting);
@@ -86,7 +100,20 @@ export function Editor({
     frame = useRef(0),
     cache = useRef<AudioBuffer | null>(null),
     anchor = useRef(0),
-    lastChange = useRef(0);
+    drag = useRef<{ recorded: boolean } | null>(null);
+  useEffect(() => {
+    const end = () => {
+      drag.current = null;
+    };
+    window.addEventListener("pointerup", end);
+    window.addEventListener("pointercancel", end);
+    window.addEventListener("blur", end);
+    return () => {
+      window.removeEventListener("pointerup", end);
+      window.removeEventListener("pointercancel", end);
+      window.removeEventListener("blur", end);
+    };
+  }, []);
   const b = base
     ? [
         ...base.slice(0, 3),
@@ -117,6 +144,10 @@ export function Editor({
       void ctx.current?.close();
     };
   }, [p.id]);
+  function select(i: number) {
+    setIndex(i);
+    focusClip(-1);
+  }
   function stop() {
     cancelAnimationFrame(frame.current);
     if (src.current) {
@@ -160,11 +191,18 @@ export function Editor({
       lock(false);
     }
   }
+  function snapshot(): Snapshot {
+    return { mix, index, range, focus, pos };
+  }
   function change(m: Mix, group = false) {
-    const now = Date.now();
-    if (!group || now - lastChange.current > 320)
-      back([...past.slice(-59), mix]);
-    lastChange.current = group ? now : 0;
+    if (m.tracks.some((track) => track.clips.length > 10000)) {
+      say("Clip limit reached. Undo or simplify this track.");
+      return;
+    }
+    if (JSON.stringify(m) === JSON.stringify(mix)) return;
+    if (!group || !drag.current?.recorded)
+      back([...past.slice(-59), snapshot()]);
+    if (group && drag.current) drag.current.recorded = true;
     forward([]);
     update(m);
     dirty.current = true;
@@ -179,23 +217,29 @@ export function Editor({
       !!((x.fx && !x.preset) || x.volume != null || x.offset != null),
     );
   }
+  function restore(s: Snapshot, label: string) {
+    stop();
+    update(s.mix);
+    setIndex(s.index);
+    focusClip(s.focus);
+    mark(s.range);
+    seek(s.pos);
+    dirty.current =
+      name !== saved.current.name ||
+      JSON.stringify(s.mix) !== JSON.stringify(saved.current.mix ?? initial(p));
+    say(label + (dirty.current ? " · Unsaved changes" : " · Saved state"));
+  }
   function undo() {
     if (!past.length) return;
-    select(1);
-    forward([mix, ...future]);
-    update(past[past.length - 1]);
+    forward([snapshot(), ...future]);
+    restore(past[past.length - 1], "Undone");
     back(past.slice(0, -1));
-    dirty.current = true;
-    say("Unsaved changes");
   }
   function redo() {
     if (!future.length) return;
-    select(1);
-    back([...past, mix]);
-    update(future[0]);
+    back([...past, snapshot()]);
+    restore(future[0], "Redone");
     forward(future.slice(1));
-    dirty.current = true;
-    say("Unsaved changes");
   }
   async function persist() {
     if (!b || busy) return;
@@ -216,7 +260,7 @@ export function Editor({
       lock(false);
     }
   }
-  async function toggle() {
+  async function toggle(once = false) {
     if (playing) {
       stop();
       return;
@@ -237,20 +281,26 @@ export function Editor({
       const node = c.createBufferSource();
       node.buffer = buffer;
       node.connect(c.destination);
-      node.loop = loop && selected;
+      node.loop = !once && loop && selected;
       node.loopStart = a;
       node.loopEnd = z;
-      const start =
-        node.loop && (pos < a || pos >= z) ? a : pos >= duration ? 0 : pos;
+      const start = once
+        ? a
+        : node.loop && (pos < a || pos >= z)
+          ? a
+          : pos >= duration
+            ? 0
+            : pos;
       src.current = node;
       node.onended = () => {
         cancelAnimationFrame(frame.current);
         src.current = null;
         play(false);
-        seek(0);
+        seek(once ? a : 0);
       };
       const at = c.currentTime;
-      node.start(at, start);
+      if (once) node.start(at, start, z - a);
+      else node.start(at, start);
       play(true);
       function tick() {
         const n = start + c.currentTime - at;
@@ -269,40 +319,239 @@ export function Editor({
   useEffect(() => {
     function key(e: KeyboardEvent) {
       if (
+        !b ||
         busy ||
         dialog ||
-        (!e.ctrlKey &&
-          /INPUT|BUTTON|SELECT/.test((e.target as HTMLElement).tagName)) ||
-        (e.code === "KeyZ" && (e.target as HTMLElement).tagName === "INPUT")
+        adlib ||
+        e.altKey ||
+        e.isComposing ||
+        e.defaultPrevented
       )
         return;
-      if (e.code === "Space") {
+      const target = e.target as HTMLElement;
+      const ctrl = e.ctrlKey || e.metaKey;
+      const code = e.code;
+      if (ctrl && code === "KeyS") {
         e.preventDefault();
-        void toggle();
+        if (!e.repeat) void persist();
+        return;
       }
-      if (e.ctrlKey && e.code === "KeyZ") {
+      if (
+        target.isContentEditable ||
+        target.closest(
+          'textarea, input:not([type="range"]):not([type="checkbox"])',
+        )
+      )
+        return;
+      if (ctrl) {
+        if (!["KeyZ", "KeyY", "KeyC", "KeyX", "KeyV", "KeyD"].includes(code))
+          return;
+        if (["KeyC", "KeyX"].includes(code) && (!selected || !current)) return;
+        if (code === "KeyV" && !clipboard) return;
         e.preventDefault();
-        e.shiftKey ? redo() : undo();
+        if (e.repeat) return;
+        if (code === "KeyZ" || code === "KeyY") {
+          if (code === "KeyY" || e.shiftKey) redo();
+          else undo();
+          return;
+        }
+        if (code === "KeyV") paste(clipboard, pos);
+        else if (code === "KeyD") duplicate();
+        else copy(code === "KeyX");
+        return;
       }
-      if (e.ctrlKey && e.code === "KeyS") {
-        e.preventDefault();
-        void persist();
+      if (
+        code === "Space" &&
+        !e.shiftKey &&
+        target.closest('button:focus-visible,select,input[type="checkbox"]')
+      )
+        return;
+      if (target.tagName === "SELECT") return;
+      if (
+        !["Delete", "KeyS", "Space", "KeyL", "KeyM", "Escape", "Home"].includes(
+          code,
+        )
+      )
+        return;
+      if (code === "Home" && target.tagName === "INPUT") return;
+      e.preventDefault();
+      if (e.repeat) return;
+      if (code === "Delete" && selected) edit("Delete");
+      if (code === "KeyS" && (pos > 0 || selected)) edit("Split");
+      if (code === "Space") void toggle(e.shiftKey && selected);
+      if (code === "KeyL" && selected) {
+        stop();
+        repeat(!loop);
       }
+      if (code === "KeyM") addCue();
+      if (code === "Escape" || code === "Home") jump(code === "Home" ? 0 : pos);
     }
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
   });
+  function keepAdlib(samples: Float32Array, from: number, to: number) {
+    const layer = crypto.randomUUID();
+    layers.current.set(layer, samples);
+    let number = 1;
+    while (mix.tracks.some((v) => v.name === "Ad-lib " + number)) number++;
+    const next = {
+      ...track("Ad-lib " + number, duration),
+      layer,
+      clips: [{ a: from, b: to, fadeIn: 0, fadeOut: 0 }],
+    };
+    select(mix.tracks.length);
+    focusClip(0);
+    seek(from);
+    mark([from, to]);
+    repeat(false);
+    change({
+      ...mix,
+      tracks: [...mix.tracks.map((v) => ({ ...v, solo: false })), next],
+    });
+    record(false);
+  }
+  function moveClip(i: number, j: number, delta: number) {
+    stop();
+    const v = mix.tracks[i],
+      c = v.clips[j];
+    const old = (c.shift || 0) + v.offset / 1000;
+    const offset =
+      delta === 0 ? old : Math.max(-c.a, Math.min(duration - c.b, old + delta));
+    const from = Math.max(0, c.a + offset),
+      to = Math.min(duration, c.b + offset);
+    setIndex(i);
+    focusClip(j);
+    seek(from);
+    mark([from, to]);
+    if (offset !== old)
+      patch(
+        {
+          clips: v.clips.map((x, k) =>
+            j === k ? { ...x, shift: offset - v.offset / 1000 } : x,
+          ),
+        },
+        i,
+      );
+  }
+  const found = t.clips.find(
+    (c) =>
+      c.b + (c.shift || 0) + t.offset / 1000 > a + 1e-7 &&
+      c.a + (c.shift || 0) + t.offset / 1000 < z - 1e-7,
+  );
+  const current = focus >= 0 ? t.clips[focus] : found;
+  const trackId = t.layer || String(index);
+  const cues = mix.cues || [];
+  function jump(start: number, end = start) {
+    stop();
+    focusClip(-1);
+    seek(start);
+    mark([start, end]);
+    repeat(false);
+    const scroll = document.querySelector(".timeline .scroll");
+    if (scroll)
+      scroll.scrollLeft = Math.max(
+        0,
+        (start / duration) * scroll.scrollWidth - scroll.clientWidth * 0.2,
+      );
+  }
+  function addCue() {
+    if (cues.length >= 200) {
+      say("Section limit reached");
+      return;
+    }
+    stop();
+    const name = prompt(
+      "Name this section or marker",
+      "Section " + (cues.length + 1),
+    )
+      ?.trim()
+      .slice(0, 40);
+    if (name)
+      change({
+        ...mix,
+        cues: [
+          ...cues,
+          { name, start: selected ? a : pos, end: selected ? z : pos },
+        ].sort((x, y) => x.start - y.start),
+      });
+  }
+  function copy(cut = false) {
+    if (!current || !selected) return;
+    const phrase = copyPhrase(t, trackId, a, z, focus);
+    if (!phrase.clips.length) return;
+    copyTo(phrase);
+    if (cut) {
+      edit("Delete");
+      jump(a);
+    } else say("Copied · click the same track to place the playhead");
+  }
+  function paste(phrase: Phrase | null, at: number) {
+    if (!phrase || phrase.source !== trackId) {
+      say("Select the track you copied from.");
+      return;
+    }
+    const clips = pastePhrase(t, phrase, at, duration);
+    if (!clips) {
+      say("The phrase needs more space before the song ends.");
+      return;
+    }
+    patch({ clips });
+    jump(at, Math.min(duration, at + phrase.length));
+  }
+  function duplicate() {
+    if (!current || !selected) {
+      say("Select a phrase to duplicate.");
+      return;
+    }
+    paste(copyPhrase(t, trackId, a, z, focus), z);
+  }
+  function adjust(fields: { gain?: number; muted?: boolean }) {
+    const from = a - t.offset / 1000,
+      to = z - t.offset / 1000;
+    const clips = focus >= 0 ? t.clips : region(t.clips, from, to, "Split");
+    const next = clips.map((c, k) => {
+      const mid = (c.a + c.b) / 2 + (c.shift || 0);
+      return (focus >= 0 ? k === focus : mid >= from && mid < to)
+        ? { ...c, ...fields }
+        : c;
+    });
+    change(
+      {
+        ...mix,
+        tracks: mix.tracks.map((v, i) =>
+          i === index ? { ...v, clips: next } : v,
+        ),
+      },
+      fields.gain !== undefined,
+    );
+  }
   function edit(op: string) {
     const offset = t.offset / 1000,
-      lo = (op === "Split" ? pos : a) - offset,
-      hi = (op === "Split" ? duration : z) - offset;
-    patch({ clips: region(t.clips, lo, hi, op) });
+      lo = (op === "Split" && !selected ? pos : a) - offset,
+      hi = (op === "Split" && !selected ? Infinity : z) - offset;
+    const clips =
+      focus >= 0 && op !== "Trim"
+        ? t.clips.flatMap((c, i) =>
+            i === focus ? region([c], lo, hi, op) : [c],
+          )
+        : region(t.clips, lo, hi, op);
+    patch({ clips });
+    focusClip(-1);
   }
   if (!b) return <p>{message}</p>;
   const pct = (x: number) => (100 * x) / duration + "%";
   return (
     <>
-      <fieldset disabled={busy || dialog}>
+      <fieldset
+        disabled={busy || dialog || adlib}
+        onPointerDownCapture={(e) => {
+          drag.current = (e.target as HTMLElement).matches(
+            'input[type="range"]',
+          )
+            ? { recorded: false }
+            : null;
+        }}
+      >
         <div className="tools">
           <input
             className="grow"
@@ -314,11 +563,21 @@ export function Editor({
               say("Unsaved changes");
             }}
           />
-          <button title="Undo" disabled={!past.length} onClick={undo}>
-            <Undo2 />
+          <button
+            title="Undo"
+            aria-keyshortcuts="Control+z"
+            disabled={!past.length}
+            onClick={undo}
+          >
+            <Undo2 /> Undo <kbd>Ctrl+Z</kbd>
           </button>
-          <button title="Redo" disabled={!future.length} onClick={redo}>
-            <Redo2 />
+          <button
+            title="Redo"
+            aria-keyshortcuts="Control+y Control+Shift+z"
+            disabled={!future.length}
+            onClick={redo}
+          >
+            <Redo2 /> Redo <kbd>Ctrl+Y</kbd>
           </button>
           <button onClick={persist}>
             <Save /> Save
@@ -338,16 +597,19 @@ export function Editor({
             {p.rate / 1000} kHz · {Math.round(1000 * p.latency)} ms output ·{" "}
             {Math.round(1000 * p.inputLatency) || "unknown"} ms input
           </small>
-          <small>{busy ? "Working…" : message}</small>
+          <small role="status">{busy ? "Working…" : message}</small>
         </div>
         <div className="editor">
           <div className="min-w-0">
             <section className="panel transport">
               <div className="tools">
+                <button title="Return to start (Home)" onClick={() => jump(0)}>
+                  <SkipBack />
+                </button>
                 <button
                   title="Play or pause"
                   className="primary"
-                  onClick={toggle}
+                  onClick={() => toggle()}
                 >
                   {playing ? <Pause /> : <Play />}
                 </button>
@@ -356,6 +618,13 @@ export function Editor({
                   {String(Math.floor(pos * 100) % 100).padStart(2, "0")} /{" "}
                   {time(duration)}
                 </strong>
+                <button
+                  disabled={!selected}
+                  title="Play selection once (Shift+Space)"
+                  onClick={() => toggle(true)}
+                >
+                  Play selection
+                </button>
                 <button
                   title="Loop selection"
                   disabled={!selected}
@@ -381,6 +650,8 @@ export function Editor({
                 >
                   <ZoomIn />
                 </button>
+              </div>
+              <div className="tools mixerActions">
                 <button
                   className={raw ? "on" : ""}
                   onClick={() => compare(!raw)}
@@ -414,6 +685,23 @@ export function Editor({
               </div>
             </section>
             <div className="tools mt-3">
+              <button
+                className="primary"
+                disabled={
+                  mix.tracks.length >= 8 || (!selected && pos >= duration)
+                }
+                onClick={() => {
+                  stop();
+                  record(true);
+                }}
+              >
+                ● Record ad-lib
+              </button>
+              {mix.tracks.length >= 8 && (
+                <small>
+                  Eight tracks in use. Remove a layer to record another.
+                </small>
+              )}
               {takes.length > 0 && mix.tracks.length < 8 ? (
                 <select
                   aria-label="Add vocal layer"
@@ -443,6 +731,34 @@ export function Editor({
                   Remove layer
                 </button>
               )}
+            </div>
+            <div className="tools cues">
+              <button onClick={addCue} title="Save a time or selection (M)">
+                <BookmarkPlus />
+                {selected ? "Mark section" : "Add marker"}
+              </button>
+              {cues.map((cue, i) => (
+                <span key={i}>
+                  <button
+                    onClick={() => jump(cue.start, cue.end)}
+                    title={cue.name}
+                  >
+                    {cue.name}{" "}
+                    <small>
+                      {time(cue.start)}
+                      {cue.end > cue.start ? " – " + time(cue.end) : ""}
+                    </small>
+                  </button>
+                  <button
+                    aria-label={"Remove marker " + cue.name}
+                    onClick={() =>
+                      change({ ...mix, cues: cues.filter((_, j) => j !== i) })
+                    }
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
             </div>
             <div className="timeline">
               <div className="labels">
@@ -492,6 +808,7 @@ export function Editor({
                       r = el.getBoundingClientRect();
                     el.setPointerCapture(e.pointerId);
                     const x = ((e.clientX - r.left) / r.width) * duration;
+                    focusClip(-1);
                     anchor.current = x;
                     seek(x);
                     mark([x, x]);
@@ -526,7 +843,11 @@ export function Editor({
                 >
                   <div className="ruler">
                     {Array.from({ length: zoom * 5 }, (_, i) => (
-                      <small key={i}>{time((i * duration) / (zoom * 5))}</small>
+                      <small key={i}>
+                        {duration / zoom < 5
+                          ? ((i * duration) / (zoom * 5)).toFixed(2) + "s"
+                          : time((i * duration) / (zoom * 5))}
+                      </small>
                     ))}
                   </div>
                   {mix.tracks.map((v, i) => (
@@ -534,6 +855,8 @@ export function Editor({
                       key={i}
                       index={i}
                       track={v}
+                      focus={index === i ? focus : -1}
+                      onClip={(j, delta) => moveClip(i, j, delta)}
                       duration={duration}
                       audio={b[i ? i + 1 : 0]}
                     />
@@ -542,6 +865,13 @@ export function Editor({
                     className="selection"
                     style={{ left: pct(a), width: pct(z - a) }}
                   />
+                  {cues.map((cue, i) => (
+                    <div
+                      className="cueLine"
+                      key={i}
+                      style={{ left: pct(cue.start) }}
+                    />
+                  ))}
                   <div className="head" style={{ left: pct(pos) }} />
                 </div>
               </div>
@@ -552,7 +882,7 @@ export function Editor({
                   (op) => (
                     <button
                       key={op}
-                      disabled={op === "Split" ? !pos : !selected}
+                      disabled={op === "Split" ? !pos && !selected : !selected}
                       onClick={() => edit(op)}
                     >
                       {op}
@@ -560,15 +890,81 @@ export function Editor({
                   ),
                 )}
                 <button
-                  onClick={() => patch({ clips: initial(p).tracks[0].clips })}
+                  onClick={() => {
+                    focusClip(-1);
+                    patch({ clips: initial(p).tracks[0].clips });
+                  }}
                 >
                   Restore clips
                 </button>
               </div>
+              <div className="tools phrase">
+                <button disabled={!selected || !current} onClick={() => copy()}>
+                  Copy
+                </button>
+                <button
+                  disabled={!selected || !current}
+                  onClick={() => copy(true)}
+                >
+                  Cut
+                </button>
+                <button
+                  title="Replace audio at the playhead on this track"
+                  disabled={!clipboard || clipboard.source !== trackId}
+                  onClick={() => paste(clipboard, pos)}
+                >
+                  Paste
+                </button>
+                <button
+                  title="Replace the next interval with this phrase"
+                  disabled={!selected || !current}
+                  onClick={duplicate}
+                >
+                  Duplicate
+                </button>
+                {selected && (
+                  <button onClick={() => jump(pos)}>Deselect</button>
+                )}
+              </div>
+              {(selected || clipboard) && (
+                <small>
+                  Paste and Duplicate replace audio in the destination range on
+                  this track. Undo restores it.
+                </small>
+              )}
+              {selected && current && (
+                <div className="clipTools">
+                  <Slider
+                    name="Clip gain"
+                    unit="dB"
+                    min={-60}
+                    max={18}
+                    value={current.gain ?? 0}
+                    on={(gain) => adjust({ gain })}
+                  />
+                  <div className="tools">
+                    <button onClick={() => adjust({ muted: !current.muted })}>
+                      {current.muted ? "Unmute clip" : "Mute clip"}
+                    </button>
+                    <button onClick={() => adjust({ gain: 0, muted: false })}>
+                      Reset clip level
+                    </button>
+                    {focus >= 0 &&
+                      [-10, 10].map((n) => (
+                        <button
+                          key={n}
+                          onClick={() => moveClip(index, focus, n / 1000)}
+                        >
+                          {n < 0 ? "Earlier" : "Later"} 10 ms
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
               <small className="mt-3">
                 {selected
                   ? (z - a).toFixed(3) + " s selected · " + t.name
-                  : "Drag a waveform to select a region. Drag the ruler to seek."}{" "}
+                  : "Drag across a phrase to edit it. Click a clip header to select it or drag the header to move it."}{" "}
                 Changes pause playback. Press play to preview.
               </small>
               {index > 0 && (
@@ -624,6 +1020,17 @@ export function Editor({
           <Effects t={t} patch={patch} vocal={!!index} />
         </div>
       </fieldset>
+      {adlib && (
+        <Adlib
+          p={p}
+          b={b}
+          mix={mix}
+          start={selected ? a : pos}
+          end={selected ? z : duration}
+          close={() => record(false)}
+          keep={keepAdlib}
+        />
+      )}
       {dialog && (
         <ExportDialog
           {...{ name, mix, b, rate: p.rate }}

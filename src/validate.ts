@@ -63,6 +63,22 @@ export function validate(p: Project) {
       Number.isFinite(p.mix.master) &&
       Math.abs(p.mix.master) <= 60,
   );
+  if (p.mix.cues !== undefined)
+    check(
+      Array.isArray(p.mix.cues) &&
+        p.mix.cues.length <= 200 &&
+        p.mix.cues.every(
+          (c) =>
+            c &&
+            typeof c.name === "string" &&
+            c.name.length <= 40 &&
+            Number.isFinite(c.start) &&
+            Number.isFinite(c.end) &&
+            c.start >= 0 &&
+            c.end >= c.start &&
+            c.end <= p.frames / p.rate + 1e-6,
+        ),
+    );
   const ids = new Set();
   p.mix.tracks.forEach((t, i) => {
     check(
@@ -89,18 +105,23 @@ export function validate(p: Project) {
         t.bypass.every((k) => typeof k === "string" && Object.hasOwn(flat, k)),
     );
     check(Array.isArray(t.clips) && t.clips.length <= 10000);
-    let end = 0;
+    // Repeated phrases may reference the same source interval.
     for (const c of t.clips) {
       check(
         c &&
           [c.a, c.b, c.fadeIn, c.fadeOut].every(Number.isFinite) &&
-          c.a >= end &&
+          (c.gain === undefined ||
+            (Number.isFinite(c.gain) && c.gain >= -60 && c.gain <= 18)) &&
+          (c.muted === undefined || typeof c.muted === "boolean") &&
+          (c.shift === undefined ||
+            (Number.isFinite(c.shift) &&
+              Math.abs(c.shift) <= p.frames / p.rate + 1)) &&
+          c.a >= 0 &&
           c.b > c.a &&
           c.b <= p.frames / p.rate + 1e-6 &&
           c.fadeIn >= 0 &&
           c.fadeOut >= 0,
       );
-      end = c.b;
     }
   });
 }

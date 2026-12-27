@@ -6,6 +6,7 @@ export function magic(m: Mix, b: Block): Mix {
   return {
     master: -1,
     mastering: m.mastering,
+    cues: m.cues,
     tracks: m.tracks.map((t, i) => ({
       ...t,
       volume: balance(b[i ? i + 1 : 0], i ? -17 : -20),
@@ -77,23 +78,45 @@ export async function render(
     samples.forEach((v, j) => buffer.getChannelData(j).set(v));
     const bus = c.createGain();
     bus.gain.value = amp(t.volume + f.gain);
-    for (const clip of t.clips) {
-      const start = Math.max(0, clip.a + t.offset / 1000),
-        end = Math.min(c.length / rate, clip.b + t.offset / 1000);
+    // A plain split remains sample-continuous. Soften exposed edges after moves and cuts.
+    const joined = (
+      left: (typeof t.clips)[number],
+      right: (typeof t.clips)[number],
+    ) =>
+      left &&
+      right &&
+      !left.muted &&
+      !right.muted &&
+      left.b === right.a &&
+      (left.shift || 0) === (right.shift || 0) &&
+      (left.gain || 0) === (right.gain || 0);
+    for (const [j, clip] of t.clips.entries()) {
+      if (clip.muted) continue;
+      const offset = t.offset / 1000 + (clip.shift ?? 0),
+        level = amp(clip.gain ?? 0);
+      const start = Math.max(0, clip.a + offset),
+        end = Math.min(c.length / rate, clip.b + offset);
       if (end <= start) continue;
       const src = c.createBufferSource(),
         env = c.createGain();
       src.buffer = buffer;
-      const fi = Math.min(clip.fadeIn, (end - start) / (clip.fadeOut ? 2 : 1)),
-        fo = Math.min(clip.fadeOut, end - start - fi);
-      env.gain.setValueAtTime(fi ? 0 : 1, start);
-      if (fi) env.gain.linearRampToValueAtTime(1, start + fi);
+      const edge = Math.min(0.003, (end - start) / 2);
+      const firstFade =
+        clip.fadeIn || (start > 0 && !joined(t.clips[j - 1], clip) ? edge : 0);
+      const lastFade =
+        clip.fadeOut ||
+        (end < c.length / rate && !joined(clip, t.clips[j + 1]) ? edge : 0);
+      const scale = Math.min(1, (end - start) / (firstFade + lastFade || 1));
+      const fi = firstFade * scale,
+        fo = lastFade * scale;
+      env.gain.setValueAtTime(fi ? 0 : level, start);
+      if (fi) env.gain.linearRampToValueAtTime(level, start + fi);
       if (fo) {
-        env.gain.setValueAtTime(1, end - fo);
+        env.gain.setValueAtTime(level, end - fo);
         env.gain.linearRampToValueAtTime(0, end);
       }
       src.connect(env).connect(bus);
-      src.start(start, Math.max(0, start - t.offset / 1000), end - start);
+      src.start(start, Math.max(0, start - offset), end - start);
     }
     let tail: AudioNode = bus;
     function chain(n: AudioNode) {

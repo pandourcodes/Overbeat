@@ -14,6 +14,35 @@ The browser may block internal pages, protected media or other restricted tabs. 
 
 A microphone marked “tested” worked during setup, but the browser may ask again.
 
+## Studio shortcuts
+
+Use the labeled **Undo** and **Redo** buttons or the shortcuts below. Studio keeps up to 60 edit steps while the project is open. One slider drag counts as one step. Making a new edit after Undo clears the redo list. Save to keep the current result. History and the internal phrase clipboard reset when you leave Studio.
+
+| Action | Shortcut |
+| --- | --- |
+| Undo / redo | Ctrl+Z / Ctrl+Y or Ctrl+Shift+Z |
+| Save project | Ctrl+S |
+| Play or pause / play selection once | Space / Shift+Space |
+| Toggle selected loop / return to beginning | L / Home |
+| Mark a section or time | M |
+| Split / delete / clear selection | S / Delete / Esc |
+| Copy / cut / paste on the same track | Ctrl+C / Ctrl+X / Ctrl+V |
+| Repeat a phrase directly after itself | Ctrl+D |
+
+Select a chorus and press **M** to name it. Click its marker to recall that selection, then press **Shift+Space** to hear it once or **L** to toggle looping before playback. Without a selection, **M** marks the playhead. Saved markers are included in project backups.
+
+Paste replaces audio at the playhead on the original track. Duplicate replaces the interval right after the selected phrase. Both keep the song length fixed and refuse a paste that would extend beyond the end. The original samples stay intact. Use Undo to bring replaced clips back.
+
+## Record ad-libs in Studio
+
+Open a saved song. Click the timeline to start at the playhead, or drag across the exact section you want to sing over. Choose **Record ad-lib** and **Start ad-lib** with headphones on. After the two-second lead-in, the mic records over your mix until the range ends or you press **Stop & keep**. **Discard** drops the new take. Keep Studio open and press **Save** after recording. Projects can hold six extra vocal layers, including imported takes.
+
+Each ad-lib gets its own track. Use its volume, pan, effects, solo and timing controls independently. Recording a layer clears solos so you can hear the new part. To replace a single line, mute that section on the lead vocal, record over the same selection, then save.
+
+## Edit a phrase
+
+Drag over the waveform and choose **Split** to isolate the phrase at both ends. With no range selected, **Split** cuts at the playhead. **Clip gain** and **Mute clip** can isolate a selected range automatically. Drag the narrow header above a clip to move it, or select its header for 10 ms nudges. Moved clips can overlap and play together. Click a header to target just one clip where clips overlap. **Delete** leaves a gap. **Restore clips** resets edits on the selected track. Use **Undo** for only the last edit. Edits are included in playback and export while the original lead remains available.
+
 ## Line up a late vocal
 
 New takes use the browser's input and output latency estimates unless you have a fixed offset. In Studio, select Lead vocal and use **Match backing audio** if some music reached the microphone. It compares several sections of shared audio and leaves the track alone when the result is ambiguous. Headphones often isolate the backing track completely. In that case try **Use device estimate**, loop a short phrase, then use −10 ms to move a late voice earlier or +10 ms to move an early voice later. Save the project to keep the change.

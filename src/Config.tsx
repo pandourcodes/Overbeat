@@ -217,8 +217,23 @@ export function Config({
             </button>
           </div>
           <div className="panel">
-            <h3>Studio shortcuts</h3>Space · Play / pause &nbsp; Ctrl Z · Undo
-            &nbsp; Ctrl Shift Z · Redo &nbsp; Ctrl S · Save
+            <h3>Studio shortcuts</h3>
+            <p>
+              Ctrl+Z · Undo &nbsp; Ctrl+Y or Ctrl+Shift+Z · Redo &nbsp; Ctrl+S ·
+              Save
+            </p>
+            <p>
+              Space · Play / pause &nbsp; Shift+Space · Preview selection &nbsp;
+              L · Loop &nbsp; Home · Start
+            </p>
+            <p>
+              S · Split &nbsp; Delete · Remove selection &nbsp; Esc · Clear
+              selection &nbsp; M · Mark section
+            </p>
+            <p>
+              Ctrl+C / X / V · Copy, cut or paste on the same track &nbsp;
+              Ctrl+D · Duplicate after selection
+            </p>
           </div>
         </>
       )}

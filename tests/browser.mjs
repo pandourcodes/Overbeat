@@ -105,6 +105,106 @@ try {
   await page.getByText("Open", { exact: true }).first().click();
   await page.getByLabel("Add vocal layer").selectOption({ index: 1 });
   await page.getByText("Vocal 2", { exact: true }).waitFor();
+  await page.bringToFront();
+  const gain = page.getByLabel("Lead vocal volume", { exact: true });
+  const backing = page.getByLabel("Instrumental volume", { exact: true });
+  await gain.press("ArrowLeft");
+  await backing.press("ArrowLeft");
+  await page.keyboard.press("Control+z");
+  assert.equal(await backing.inputValue(), "0");
+  assert.equal(await gain.inputValue(), "-1");
+  await page.keyboard.press("Control+y");
+  assert.equal(await backing.inputValue(), "-1");
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+z");
+  assert.equal(await gain.inputValue(), "0");
+  console.log("Separate slider steps and focused Ctrl+Y passed");
+  const lane = page.locator(".lane").nth(1);
+  await lane.scrollIntoViewIfNeeded();
+  const rect = await lane.boundingBox();
+  await page.mouse.move(rect.x + rect.width * 0.2, rect.y + 60);
+  await page.mouse.down();
+  await page.mouse.move(rect.x + rect.width * 0.8, rect.y + 60, { steps: 4 });
+  await page.mouse.up();
+  await page.getByText("Split", { exact: true }).click();
+  assert.ok(await page.getByTitle("Redo", { exact: true }).isDisabled());
+  assert.equal(await lane.locator(".grip").count(), 3);
+  await page.keyboard.press("Control+z");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".lane")[1].querySelectorAll(".grip").length ===
+      1,
+  );
+  await page.keyboard.press("Control+y");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".lane")[1].querySelectorAll(".grip").length ===
+      3,
+  );
+  page.once("dialog", (d) => d.accept("Chorus"));
+  await page.getByText("Mark section", { exact: true }).click();
+  await page.getByText("Deselect", { exact: true }).click();
+  await page.getByTitle("Chorus", { exact: true }).click();
+  await page.getByText("Play selection", { exact: true }).click();
+  await page.waitForFunction(() =>
+    document.querySelector('[title="Play or pause"] svg.lucide-pause'),
+  );
+  await page.waitForFunction(() =>
+    document.querySelector('[title="Play or pause"] svg.lucide-play'),
+  );
+  await lane.locator(".grip").first().click();
+  await page.keyboard.press("Control+d");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".lane")[1].querySelectorAll(".grip").length ===
+      4,
+  );
+  await page.keyboard.press("Control+z");
+  await page.keyboard.press("Control+Shift+z");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".lane")[1].querySelectorAll(".grip").length ===
+      4,
+  );
+  await page.getByTitle("Undo", { exact: true }).click();
+  await page.keyboard.press("Control+x");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".lane")[1].querySelectorAll(".grip").length ===
+      2,
+  );
+  await page.keyboard.press("Control+v");
+  await page.waitForFunction(
+    () =>
+      document.querySelectorAll(".lane")[1].querySelectorAll(".grip").length ===
+      3,
+  );
+  await page.getByTitle("Chorus", { exact: true }).click();
+  console.log("History, marker, selection playback and phrase edits passed");
+  await page.getByText("Mute clip", { exact: true }).click();
+  assert.match(await lane.locator(".grip").nth(1).innerText(), /Muted/);
+  await page.getByText("Unmute clip", { exact: true }).click();
+  await page.getByRole("button", { name: /Record ad-lib/ }).click();
+  await page.getByText("Start ad-lib", { exact: true }).click();
+  await page
+    .locator(".labels")
+    .getByText("Ad-lib 1", { exact: true })
+    .waitFor({ timeout: 15000 });
+  const grip = page.locator(".lane").nth(3).locator(".grip");
+  await grip.scrollIntoViewIfNeeded();
+  const hit = await grip.boundingBox();
+  await page.mouse.move(hit.x + 10, hit.y + 8);
+  await page.mouse.down();
+  await page.mouse.move(hit.x + 34, hit.y + 8, { steps: 4 });
+  await page.mouse.up();
+  const moved = await grip.boundingBox();
+  assert.ok(Math.abs(moved.x - hit.x - 24) < 2);
+  await page.getByTitle("Undo", { exact: true }).click();
+  await grip.click();
+  await page.getByText("Later 10 ms").click();
+  await page.locator(".clipTools input").press("ArrowLeft");
+  await grip.filter({ hasText: "-1 dB" }).waitFor();
+  console.log("Recorded ad-lib and edited phrase");
   await page.getByText("Magic Mix").click();
   await page.getByText("Mix & Master", { exact: true }).click();
   await page.locator(".labels").getByText("Lead vocal").click();
@@ -125,7 +225,45 @@ try {
       .getAttribute("aria-pressed"),
     "true",
   );
+  await page.getByTitle("Chorus", { exact: true }).waitFor();
   assert.equal(await page.locator(".timing input").inputValue(), "-10");
+  assert.equal(await page.locator(".lane").nth(1).locator(".grip").count(), 3);
+  assert.match(
+    await page.locator(".lane").nth(3).locator(".grip").innerText(),
+    /-1 dB/,
+  );
+  const adlib = await page.evaluate(async () => {
+    const id = location.hash.split("/")[1];
+    const db = await new Promise((resolve) => {
+      const req = indexedDB.open("overbeat");
+      req.onsuccess = () => resolve(req.result);
+    });
+    const read = (name, key) =>
+      new Promise((resolve) => {
+        const req = db.transaction(name).objectStore(name).get(key);
+        req.onsuccess = () => resolve(req.result);
+      });
+    const p = await read("projects", id),
+      samples = (await read("audio", [id, 1e9]))[1],
+      clip = p.mix.tracks[3].clips[0];
+    return {
+      shift: clip.shift,
+      inside: samples.some((x) => x !== 0),
+      leading: samples
+        .slice(0, Math.round(clip.a * p.rate))
+        .every((x) => x === 0),
+      trailing: samples
+        .slice(Math.round(clip.b * p.rate))
+        .every((x) => x === 0),
+    };
+  });
+  assert.deepEqual(adlib, {
+    shift: 0.01,
+    inside: true,
+    leading: true,
+    trailing: true,
+  });
+  console.log("Ad-lib audio and timing survived reload");
   await page.getByTitle("Play or pause").click();
   await page.waitForTimeout(400);
   await page.screenshot({ path: ".test-profile/studio.png" });

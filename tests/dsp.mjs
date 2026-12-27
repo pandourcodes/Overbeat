@@ -123,3 +123,59 @@ test("mastering raises quiet mixes, leaves silence alone and respects trim", () 
   finishMix([blank, blank.slice()], 48000, "Punchy", 0);
   assert.equal(measure(blank).peak, 0);
 });
+
+test("cutting a moved vocal phrase keeps edits in source time", () => {
+  const source = [{ a: 0, b: 4, fadeIn: 0, fadeOut: 0 }];
+  const clips = region(source, 1, 2, "Split");
+  assert.deepEqual(
+    clips.map((c) => [c.a, c.b]),
+    [
+      [0, 1],
+      [1, 2],
+      [2, 4],
+    ],
+  );
+  const moved = { ...clips[1], shift: 0.5, gain: -6, muted: true };
+  const cut = region([moved], 1.75, 2.25, "Delete");
+  assert.deepEqual(
+    cut.map((c) => [c.a, c.b, c.shift, c.gain, c.muted]),
+    [
+      [1, 1.25, 0.5, -6, true],
+      [1.75, 2, 0.5, -6, true],
+    ],
+  );
+  assert.deepEqual(region([moved], 0, 1, "Delete"), [moved]);
+  assert.equal(source[0].b, 4);
+});
+
+import { copyPhrase, pastePhrase } from "../src/audio/arrange.ts";
+test("paste repeats a phrase without rewriting adjacent audio", () => {
+  const t = track("Vocal", 8);
+  const part = copyPhrase(t, "1", 1, 2);
+  const placed = pastePhrase(t, part, 4, 8);
+  assert.deepEqual(
+    placed.map((c) => [c.a, c.b, c.shift || 0]),
+    [
+      [0, 4, 0],
+      [1, 2, 3],
+      [5, 8, 0],
+    ],
+  );
+  assert.equal(t.clips.length, 1);
+  assert.equal(pastePhrase(t, part, 7.5, 8), null);
+});
+test("copy preserves the timing, gaps, gain and fades of moved clips", () => {
+  const t = track("Ad-lib", 8, -100);
+  t.clips = [
+    { a: 1, b: 2, shift: 0.1, gain: -5, fadeIn: 0.1, fadeOut: 0 },
+    { a: 3, b: 4, shift: 0.1, muted: true, fadeIn: 0, fadeOut: 0.1 },
+  ];
+  const part = copyPhrase(t, "adlib", 1, 4);
+  const clips = pastePhrase(t, part, 5, 8);
+  assert.equal(clips.length, 4);
+  assert.ok(Math.abs(clips[2].a + clips[2].shift - 0.1 - 5) < 1e-6);
+  assert.equal(clips[2].gain, -5);
+  assert.equal(clips[2].fadeIn, 0.1);
+  assert.equal(clips[3].muted, true);
+  assert.equal(clips[3].fadeOut, 0.1);
+});

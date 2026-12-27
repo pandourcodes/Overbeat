@@ -9,6 +9,8 @@ fieldset {
 .transport {
   padding: 12px;
 }
+.transport .mixerActions {margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.mixerActions button:first-child {margin-right:auto}
 .transport strong {
   font-variant-numeric: tabular-nums;
   margin-right: auto;
@@ -169,4 +171,103 @@ fieldset {
 }
 .mastering b {
   margin-right: auto;
+}
+.clip .grip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 20px;
+  background: #30334ee8;
+  border: 0;
+  border-radius: 0;
+  color: #e5e3ff;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  z-index: 1;
+  font-size: 11px;
+  padding: 0 5px;
+  overflow: hidden;
+  white-space: nowrap;
+  justify-content: start;
+}
+.clip .grip:hover,
+.activeClip .grip {
+  background: #674bb2;
+}
+.clip .grip:active {
+  cursor: grabbing;
+}
+.clip.activeClip {
+  border-color: var(--purple);
+  z-index: 1;
+}
+.clip.mutedClip {
+  background: #11131c88;
+}
+.selection,
+.head {
+  z-index: 2;
+}
+.clipTools {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+}
+.workspace kbd {
+  font:
+    11px "Segoe UI",
+    sans-serif;
+  color: #c6c7dc;
+  background: #131521;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+.cues,
+.phrase {
+  margin: 10px 0;
+}
+.cues button,
+.phrase button {
+  font-size: 13px;
+  padding: 5px 9px;
+}
+.cues span {
+  display: inline-flex;
+  max-width: 100%;
+  border-radius: 9px;
+  overflow: hidden;
+}
+.cues span button {
+  color: var(--mint);
+  border-radius: 0;
+  overflow-wrap: anywhere;
+  background: #193433;
+}
+.cues span button:hover {
+  background: #29504d;
+}
+.cues small {
+  color: inherit;
+  white-space: nowrap;
+  font-size: 11px;
+}
+.cueLine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--mint);
+  z-index: 2;
+}
+.cueLine:after {
+  content: "";
+  display: block;
+  background: var(--mint);
+  width: 7px;
+  height: 7px;
+}
+@media (max-width: 1150px) {
+  .workspace kbd {
+    display: none;
+  }
 }
