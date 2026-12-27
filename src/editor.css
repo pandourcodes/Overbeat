@@ -553,10 +553,31 @@ fieldset {
 .editBody small {
   margin: 6px 0;
 }
+.bottomTools .switcher strong {
+  padding: 11px 6px;
+  font-size: 13px;
+}
+.fx .styles {
+  display: flex;
+  gap: 4px;
+  margin: 6px 0 8px;
+  flex-wrap: wrap;
+}
+.fx .styles button {
+  flex: auto;
+  padding: 7px 5px;
+  background: #292b2d;
+  font-size: 12px;
+}
+.fx .styles button[aria-pressed="true"] {
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
 .editBody .timing {
-  border: none;
-  margin: 0;
-  padding: 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+  margin: 12px 0 0;
+  padding: 12px 0 0;
 }
 .editBody .timing .slider {
   margin-top: 0;

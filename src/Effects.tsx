@@ -53,6 +53,18 @@ export function Effects({
       <h3>{t.name}</h3>
       {vocal && (
         <>
+          <small>Vocal style</small>
+          <div className="styles" role="group" aria-label="Vocal style">
+            {["Rapper", "Lo-Fi", "Acoustic"].map((k) => (
+              <button
+                key={k}
+                aria-pressed={t.preset === k}
+                onClick={() => apply(k)}
+              >
+                {k === "Rapper" ? "Rap" : k}
+              </button>
+            ))}
+          </div>
           <select
             className="w-full"
             aria-label="Vocal preset"
@@ -62,7 +74,9 @@ export function Effects({
             {Object.keys(presets())
               .concat(t.preset in presets() ? [] : [t.preset])
               .map((k) => (
-                <option key={k}>{k}</option>
+                <option key={k} value={k}>
+                  {k === "Rapper" ? "Rap" : k}
+                </option>
               ))}
           </select>
           <button onClick={store}>Save preset</button>

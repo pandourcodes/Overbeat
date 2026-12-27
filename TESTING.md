@@ -9,7 +9,7 @@ Run `npm test`, `npm run build`, `npm run test:browser` and `npm run test:captur
 
 - [ ] Select a phrase, record an ad-lib with headphones and confirm it stops at the selection end. Check early stop and discard. Split a lead phrase, move its header, adjust gain, mute and fade it. Check undo, save, reload, backup import and full mix export. Verify the original vocal export remains unchanged.
 
-- [ ] Make a short calibration take with varied backing music reaching the microphone. Match backing audio, save the offset for new takes, and verify a second take with the same devices. Check that a clean, isolated voice does not receive a spurious match.
+- [ ] Adjust vocal alignment under Edit and confirm each vocal layer retains its own offset after saving and reloading.
 - [ ] Compare Natural, Punchy and Off at matched playback volume. Check that full-mix export preserves timing and that stems skip mastering.
 
 These are live checks to run before relying on a session. Use headphones, authorized audio and a disposable browser profile for interruption tests.

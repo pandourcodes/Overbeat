@@ -45,9 +45,7 @@ Drag over the waveform and choose **Split** to isolate the phrase at both ends. 
 
 ## Line up a late vocal
 
-New takes use the browser's input and output latency estimates unless you have a fixed offset. In Studio, select Lead vocal and use **Match backing audio** if some music reached the microphone. It compares several sections of shared audio and leaves the track alone when the result is ambiguous. Headphones often isolate the backing track completely. In that case try **Use device estimate**, loop a short phrase, then use −10 ms to move a late voice earlier or +10 ms to move an early voice later. Save the project to keep the change.
-
-For a better measurement, record a short section of varied music with one earcup near the mic at a comfortable level. Keep mic monitoring off. Use Match backing audio on that take, then **Use for new takes** to store the fixed value. Recalibrate after changing devices. Settings lets you turn automatic estimates back on. Timing shifts affect the whole track and never quantize notes.
+New takes use the browser's input and output latency estimates unless you have a fixed offset. Select a vocal track in Studio and find **Vocal alignment** below the **Edit** controls. Loop a phrase and use −10 ms to move a late voice earlier or +10 ms to move an early voice later. Fine-tune with the 1 ms buttons. Save to keep the change for that track.
 
 ## Mix and master
 
@@ -57,7 +55,7 @@ Use **Mix & Master** for automatic balance, vocal processing and Natural masteri
 - Click a track to select it. Drag on audio to mark a range or drag the ruler to seek. **Trim** keeps only the selection on that track. Delete leaves a gap. Split cuts at the cursor. Fades span the selected range. Restore clips brings the track back.
 - Negative alignment moves vocals earlier. For manual calibration record a click near the microphone, compare its position on both waveforms, and set the opposite difference in Settings for new takes. Reported device latencies are estimates.
 - Play renders the current mix locally. Changes pause playback. Use **Bypass FX** to compare with the same volume and edits. Use Undo to compare Magic Mix against your prior settings. Magic Mix measures active levels and peaks, then adjusts levels and applies a vocal chain. It replaces existing vocal effects.
-- Choose a preset in the vocal panel, edit it and save a new preset. Uncheck an effect to bypass it. Pitch tools are experimental and work best with clean single voices.
+- Choose Rap, Lo-Fi or Acoustic under **Track FX → Vocal style**, or pick a preset from the dropdown, edit it and save a new preset. Uncheck an effect to bypass it. Pitch tools are experimental and work best with clean single voices.
 - To add a harmony, record another take, open the first project, then choose **Layer vocals from another take**. A copy fits the current timeline. Align and save before deleting the source.
 - Export the mix, instrumental, processed vocal bus, or original mono lead. Mix follows mute/solo. Processed stems include master gain and peak protection. WAV is 16-bit PCM. MP3 uses the bundled LAME encoder. Export uses saved or current edits regardless of preview bypass. Effect tails end at the recording boundary.
 - Back up projects through Settings or the Library actions menu. Backups contain original audio, layers and edits. Import only trusted Overbeat ZIP files. Keep copies outside the browser profile.

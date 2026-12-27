@@ -210,9 +210,12 @@ try {
   await page.getByText("Magic Mix").click();
   await page.getByText("Mix & Master", { exact: true }).click();
   await page.locator(".labels").getByText("Lead vocal").click();
-  await page.getByRole("button", { name: "Timing", exact: true }).click();
-  await page.getByText("Match backing audio").click();
-  await page.getByText(/No consistent backing/).waitFor();
+  assert.equal(
+    await page
+      .getByText(/^(Timing|Pitch guide.*|Match backing audio)$/)
+      .count(),
+    0,
+  );
   await page.getByText("-10 ms", { exact: true }).click();
   page.once("dialog", (d) => d.dismiss());
   await page.getByText("My Library", { exact: true }).click();
@@ -223,6 +226,15 @@ try {
   await page.reload();
   await page.locator(".labels").getByText("Vocal 2", { exact: true }).waitFor();
   await page.getByTitle("Chorus", { exact: true }).waitFor();
+  for (const style of ["Rap", "Lo-Fi", "Acoustic"]) {
+    const btn = page.getByRole("button", { name: style, exact: true });
+    await btn.click();
+    assert.equal(
+      await page.getByLabel("Vocal preset", { exact: true }).inputValue(),
+      style === "Rap" ? "Rapper" : style,
+    );
+    await page.getByTitle("Undo", { exact: true }).click();
+  }
   for (const width of [1440, 1024, 800, 1280]) {
     await page.setViewportSize({ width, height: width === 1440 ? 900 : 768 });
     await page.screenshot({ path: ".test-profile/studio-" + width + ".png" });
@@ -240,7 +252,6 @@ try {
       .getAttribute("aria-pressed"),
     "true",
   );
-  await page.getByRole("button", { name: "Timing", exact: true }).click();
   assert.equal(await page.locator(".timing input").inputValue(), "-10");
   assert.equal(await page.locator(".lane").nth(1).locator(".grip").count(), 3);
   assert.match(

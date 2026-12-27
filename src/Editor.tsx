@@ -27,7 +27,6 @@ import { magic, render } from "./audio/render";
 import { Adlib } from "./Adlib";
 import { Timing } from "./Timing";
 import { styles } from "./audio/master";
-import { PitchView } from "./PitchView";
 import { Wave } from "./Wave";
 import { Effects } from "./Effects";
 import { Slider } from "./shared";
@@ -50,8 +49,7 @@ export function Editor({
   reload: () => Promise<void>;
   exporting: boolean;
 }) {
-  const [tool, showTool] = useState("Edit"),
-    [inspector, inspect] = useState("Track FX");
+  const [inspector, inspect] = useState("Track FX");
   const [adlib, record] = useState(false);
   const [clipboard, copyTo] = useState<Phrase | null>(null);
   const [focus, focusClip] = useState(-1);
@@ -148,7 +146,6 @@ export function Editor({
   }, [p.id]);
   function select(i: number) {
     setIndex(i);
-    if (!i) showTool("Edit");
     focusClip(-1);
   }
   function stop() {
@@ -188,7 +185,6 @@ export function Editor({
         ),
         layer,
       };
-      showTool("Edit");
       select(mix.tracks.length);
       change({ ...mix, tracks: [...mix.tracks, next] });
     } finally {
@@ -225,7 +221,6 @@ export function Editor({
     stop();
     update(s.mix);
     setIndex(s.index);
-    if (!s.index) showTool("Edit");
     focusClip(s.focus);
     mark(s.range);
     seek(s.pos);
@@ -395,7 +390,6 @@ export function Editor({
     return () => window.removeEventListener("keydown", key);
   });
   function keepAdlib(samples: Float32Array, from: number, to: number) {
-    showTool("Edit");
     inspect("Track FX");
     const layer = crypto.randomUUID();
     layers.current.set(layer, samples);
@@ -419,7 +413,6 @@ export function Editor({
   }
   function moveClip(i: number, j: number, delta: number) {
     stop();
-    showTool("Edit");
     const v = mix.tracks[i],
       c = v.clips[j];
     const old = (c.shift || 0) + v.offset / 1000;
@@ -781,7 +774,6 @@ export function Editor({
                     el.setPointerCapture(e.pointerId);
                     const x = ((e.clientX - r.left) / r.width) * duration;
                     focusClip(-1);
-                    showTool("Edit");
                     anchor.current = x;
                     seek(x);
                     mark([x, x]);
@@ -851,142 +843,109 @@ export function Editor({
             </div>
             <div className="bottomTools">
               <div className="switcher">
-                {(index ? ["Edit", "Timing", "Pitch"] : ["Edit"]).map((x) => (
-                  <button
-                    key={x}
-                    aria-pressed={tool === x}
-                    onClick={() => showTool(x)}
-                  >
-                    {x}
-                  </button>
-                ))}
+                <strong>Edit</strong>
                 <small>{t.name}</small>
               </div>
-              {tool === "Edit" && (
-                <div className="editBody">
-                  <div className="tools">
-                    {["Split", "Trim", "Delete", "Fade in", "Fade out"].map(
-                      (op) => (
-                        <button
-                          key={op}
-                          disabled={
-                            op === "Split" ? !pos && !selected : !selected
-                          }
-                          onClick={() => edit(op)}
-                        >
-                          {op}
-                        </button>
-                      ),
-                    )}
-                    <button
-                      onClick={() => {
-                        focusClip(-1);
-                        patch({ clips: initial(p).tracks[0].clips });
-                      }}
-                    >
-                      Restore clips
-                    </button>
-                  </div>
-                  <div className="tools phrase">
-                    <button
-                      disabled={!selected || !current}
-                      onClick={() => copy()}
-                    >
-                      Copy
-                    </button>
-                    <button
-                      disabled={!selected || !current}
-                      onClick={() => copy(true)}
-                    >
-                      Cut
-                    </button>
-                    <button
-                      title="Replace audio at the playhead on this track"
-                      disabled={!clipboard || clipboard.source !== trackId}
-                      onClick={() => paste(clipboard, pos)}
-                    >
-                      Paste
-                    </button>
-                    <button
-                      title="Replace the next interval with this phrase"
-                      disabled={!selected || !current}
-                      onClick={duplicate}
-                    >
-                      Duplicate
-                    </button>
-                    {selected && (
-                      <button onClick={() => jump(pos)}>Deselect</button>
-                    )}
-                  </div>
-                  {clipboard && (
-                    <small>Paste replaces the destination on this track.</small>
+
+              <div className="editBody">
+                <div className="tools">
+                  {["Split", "Trim", "Delete", "Fade in", "Fade out"].map(
+                    (op) => (
+                      <button
+                        key={op}
+                        disabled={
+                          op === "Split" ? !pos && !selected : !selected
+                        }
+                        onClick={() => edit(op)}
+                      >
+                        {op}
+                      </button>
+                    ),
                   )}
-                  {selected && current && (
-                    <div className="clipTools">
-                      <Slider
-                        name="Clip gain"
-                        unit="dB"
-                        min={-60}
-                        max={18}
-                        value={current.gain ?? 0}
-                        on={(gain) => adjust({ gain })}
-                      />
-                      <div className="tools">
-                        <button
-                          onClick={() => adjust({ muted: !current.muted })}
-                        >
-                          {current.muted ? "Unmute clip" : "Mute clip"}
-                        </button>
-                        <button
-                          onClick={() => adjust({ gain: 0, muted: false })}
-                        >
-                          Reset clip level
-                        </button>
-                        {focus >= 0 &&
-                          [-10, 10].map((n) => (
-                            <button
-                              key={n}
-                              onClick={() => moveClip(index, focus, n / 1000)}
-                            >
-                              {n < 0 ? "Earlier" : "Later"} 10 ms
-                            </button>
-                          ))}
-                      </div>
-                    </div>
-                  )}
-                  <small>
-                    {selected
-                      ? (z - a).toFixed(2) + " s selected"
-                      : "Drag across a waveform to select a phrase. Drag a clip header to move it."}
-                  </small>
+                  <button
+                    onClick={() => {
+                      focusClip(-1);
+                      patch({ clips: initial(p).tracks[0].clips });
+                    }}
+                  >
+                    Restore clips
+                  </button>
                 </div>
-              )}
-              {tool === "Timing" && (
-                <div className="editBody">
-                  {index > 0 && (
-                    <Timing
-                      key={index}
-                      p={p}
-                      b={b}
-                      offset={t.offset}
-                      lead={index === 1}
-                      apply={(offset) => patch({ offset })}
+                <div className="tools phrase">
+                  <button
+                    disabled={!selected || !current}
+                    onClick={() => copy()}
+                  >
+                    Copy
+                  </button>
+                  <button
+                    disabled={!selected || !current}
+                    onClick={() => copy(true)}
+                  >
+                    Cut
+                  </button>
+                  <button
+                    title="Replace audio at the playhead on this track"
+                    disabled={!clipboard || clipboard.source !== trackId}
+                    onClick={() => paste(clipboard, pos)}
+                  >
+                    Paste
+                  </button>
+                  <button
+                    title="Replace the next interval with this phrase"
+                    disabled={!selected || !current}
+                    onClick={duplicate}
+                  >
+                    Duplicate
+                  </button>
+                  {selected && (
+                    <button onClick={() => jump(pos)}>Deselect</button>
+                  )}
+                </div>
+                {clipboard && (
+                  <small>Paste replaces the destination on this track.</small>
+                )}
+                {selected && current && (
+                  <div className="clipTools">
+                    <Slider
+                      name="Clip gain"
+                      unit="dB"
+                      min={-60}
+                      max={18}
+                      value={current.gain ?? 0}
+                      on={(gain) => adjust({ gain })}
                     />
-                  )}
-                  <small>
-                    {p.rate / 1000} kHz · {Math.round(1000 * p.latency)} ms
-                    output · {Math.round(1000 * p.inputLatency) || "unknown"} ms
-                    input
-                  </small>
-                </div>
-              )}
-              {tool === "Pitch" && (
-                <>
-                  {index > 0 && (
-                    <PitchView input={b[index + 1]} rate={p.rate} t={t} />
-                  )}
-                </>
-              )}
+                    <div className="tools">
+                      <button onClick={() => adjust({ muted: !current.muted })}>
+                        {current.muted ? "Unmute clip" : "Mute clip"}
+                      </button>
+                      <button onClick={() => adjust({ gain: 0, muted: false })}>
+                        Reset clip level
+                      </button>
+                      {focus >= 0 &&
+                        [-10, 10].map((n) => (
+                          <button
+                            key={n}
+                            onClick={() => moveClip(index, focus, n / 1000)}
+                          >
+                            {n < 0 ? "Earlier" : "Later"} 10 ms
+                          </button>
+                        ))}
+                    </div>
+                  </div>
+                )}
+                <small>
+                  {selected
+                    ? (z - a).toFixed(2) + " s selected"
+                    : "Drag across a waveform to select a phrase. Drag a clip header to move it."}
+                </small>
+                {index > 0 && (
+                  <Timing
+                    offset={t.offset}
+                    apply={(offset) => patch({ offset })}
+                  />
+                )}{" "}
+              </div>
             </div>
           </div>
           <section className="inspector">
